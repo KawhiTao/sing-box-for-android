@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Strings added by this fork. Kept in a separate file so upstream string updates never conflict. -->
+<resources>
+    <string name="fork_hide_from_recents">Скрыть из недавних</string>
+    <string name="fork_hide_from_recents_description">Не показывать приложение на экране недавних задач</string>
+</resources>
