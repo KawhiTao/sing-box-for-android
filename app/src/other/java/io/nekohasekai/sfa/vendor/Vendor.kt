@@ -97,7 +97,8 @@ object Vendor : VendorInterface {
 
     override val hasCustomUpdate = true
 
-    override val updateSources = listOf(UpdateSource.GITHUB, UpdateSource.FDROID)
+    // fork: F-Droid builds are signed with another key and cannot update this fork, so only GitHub is offered
+    override val updateSources = listOf(UpdateSource.GITHUB)
 
     override fun checkUpdateAsync(): UpdateInfo? = when (UpdateSource.fromString(Settings.updateSource)) {
         UpdateSource.FDROID -> checkFDroidUpdate(Application.application)
@@ -135,11 +136,30 @@ object Vendor : VendorInterface {
 
     override suspend fun downloadAndInstall(context: android.content.Context, downloadUrl: String) {
         val cachedApk = UpdateState.cachedApkFile.value
-        val apkFile = if (cachedApk != null && cachedApk.exists() && cachedApk.length() > 0) {
+        val apkFile = if (cachedApk != null && cachedApk.exists() && cachedApk.length() > 0 && isExpectedApk(context, cachedApk)) {
             cachedApk
         } else {
             ApkDownloader().use { it.download(downloadUrl) }
         }
         ApkInstaller.install(context, apkFile)
+    }
+
+    // fork: a cached APK left over from an older, skipped update must not be installed again
+    private fun isExpectedApk(context: android.content.Context, apkFile: java.io.File): Boolean {
+        val expectedVersionCode = UpdateState.updateInfo.value?.versionCode ?: return false
+        return try {
+            @Suppress("DEPRECATION")
+            val packageInfo = context.packageManager.getPackageArchiveInfo(apkFile.path, 0) ?: return false
+            val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                packageInfo.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                packageInfo.versionCode.toLong()
+            }
+            packageInfo.packageName == context.packageName && versionCode == expectedVersionCode.toLong()
+        } catch (e: Exception) {
+            Log.w(TAG, "check cached apk", e)
+            false
+        }
     }
 }
