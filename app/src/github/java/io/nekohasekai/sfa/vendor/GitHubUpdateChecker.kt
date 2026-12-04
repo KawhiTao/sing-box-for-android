@@ -14,8 +14,14 @@ import java.io.Closeable
 
 class GitHubUpdateChecker : Closeable {
     companion object {
-        private const val RELEASES_URL = "https://api.github.com/repos/SagerNet/sing-box/releases"
+        // fork: check this fork's releases (UPDATE_REPOSITORY is set in app/build.gradle.kts)
+        private const val RELEASES_URL = "https://api.github.com/repos/${BuildConfig.UPDATE_REPOSITORY}/releases"
         private const val METADATA_FILENAME = "SFA-version-metadata.json"
+
+        // fork: release tags look like v1.15.0-alpha.16 or v1.15.0-alpha.16-r2 (fork rebuild #2)
+        private val FORK_REVISION = Regex("-r(\\d+)$")
+
+        private fun forkRevision(release: GitHubRelease): Int = FORK_REVISION.find(release.version)?.groupValues?.get(1)?.toIntOrNull() ?: 0
     }
 
     private val client = Libbox.newHTTPClient().apply {
@@ -45,19 +51,28 @@ class GitHubUpdateChecker : Closeable {
             UpdateTrack.BETA -> json.decodeFromString<List<GitHubRelease>>(content)
         }
         val release = releases.filter { !it.draft }.reduceOrNull { best, candidate ->
-            if (Libbox.compareSemver(candidate.version, best.version)) candidate else best
+            val newer = Libbox.compareSemver(candidate.version, best.version) ||
+                (!Libbox.compareSemver(best.version, candidate.version) && forkRevision(candidate) > forkRevision(best))
+            if (newer) candidate else best
         } ?: return null
-        if (!Libbox.compareSemver(release.version, BuildConfig.VERSION_NAME)) {
+        val metadata = downloadMetadata(release) ?: return null
+        // fork: compare version codes, so a fork rebuild of the same upstream version is offered too
+        if (metadata.versionCode <= BuildConfig.VERSION_CODE) {
             return null
         }
-        val metadata = downloadMetadata(release) ?: return null
 
         val isLegacy = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
-        val apkAsset = release.assets.find { asset ->
+        val apkAssets = release.assets.filter { asset ->
             asset.name.endsWith(".apk") &&
+                asset.name.startsWith("SFA-") &&
                 !asset.name.contains("play") &&
                 asset.name.contains("legacy-android-5") == isLegacy
         }
+        // fork: prefer the APK for this device's ABI, then the universal one
+        val primaryAbi = Build.SUPPORTED_ABIS.firstOrNull()
+        val apkAsset = apkAssets.find { primaryAbi != null && it.name.endsWith("-$primaryAbi.apk") }
+            ?: apkAssets.find { it.name.endsWith("-universal.apk") }
+            ?: apkAssets.firstOrNull()
 
         return UpdateInfo(
             versionCode = metadata.versionCode,
