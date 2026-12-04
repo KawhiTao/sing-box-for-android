@@ -1,0 +1,233 @@
+name: Release
+
+# Builds sing-box for Android from the "fork" branch and publishes it as a GitHub release.
+# Every few hours it checks for a new official sing-box release; when there is one, it moves the
+# fork patches onto that version, builds the APK and publishes it, so the app can update itself.
+
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Publish a new build even if the fork branch has not changed"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CODE_BRANCH: fork
+
+jobs:
+  plan:
+    name: Check for updates
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      version: ${{ steps.plan.outputs.version }}
+      version_name: ${{ steps.plan.outputs.version_name }}
+      version_code: ${{ steps.plan.outputs.version_code }}
+      revision: ${{ steps.plan.outputs.revision }}
+      tag: ${{ steps.plan.outputs.tag }}
+      commit: ${{ steps.plan.outputs.commit }}
+      base: ${{ steps.plan.outputs.base }}
+      core_tag: ${{ steps.plan.outputs.core_tag }}
+      go_version: ${{ steps.plan.outputs.go_version }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+    steps:
+      - name: Check signing secrets
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          for name in SIGNING_KEYSTORE_BASE64 SIGNING_KEYSTORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository secret $name is not set. See README on the ci branch."
+              exit 1
+            fi
+          done
+      - name: Checkout scripts
+        uses: actions/checkout@v5
+      - name: Checkout code branch
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ env.CODE_BRANCH }}
+          path: code
+          fetch-depth: 0
+      - name: Plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODE_DIR: code
+          SFA_CHANNEL: ${{ vars.SFA_CHANNEL }}
+          FORCE: ${{ inputs.force || false }}
+        run: |
+          git -C code config user.name "github-actions[bot]"
+          git -C code config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 .github/scripts/plan.py
+
+  libbox:
+    name: Build libbox (${{ matrix.arch }})
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        arch: ["386", amd64, arm, arm64]
+    steps:
+      - name: Checkout sing-box ${{ needs.plan.outputs.core_tag }}
+        uses: actions/checkout@v5
+        with:
+          repository: SagerNet/sing-box
+          ref: ${{ needs.plan.outputs.core_tag }}
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ needs.plan.outputs.go_version }}
+      - name: Setup Android NDK
+        id: setup-ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          make lib_install
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          go run ./cmd/internal/build_libbox -target android -platform android/${{ matrix.arch }}
+          mkdir -p dist/${{ matrix.arch }}
+          mv libbox.aar dist/${{ matrix.arch }}/
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: libbox-${{ matrix.arch }}
+          path: dist
+          compression-level: 0
+          retention-days: 3
+
+  apk:
+    name: Build and publish ${{ needs.plan.outputs.tag }}
+    needs: [plan, libbox]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork ${{ needs.plan.outputs.commit }}
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          path: code
+          fetch-depth: 0
+      - name: Checkout sing-box ${{ needs.plan.outputs.core_tag }}
+        uses: actions/checkout@v5
+        with:
+          repository: SagerNet/sing-box
+          ref: ${{ needs.plan.outputs.core_tag }}
+          path: core
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ needs.plan.outputs.go_version }}
+          cache-dependency-path: core/go.sum
+      - name: Setup Android NDK
+        id: setup-ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Download libbox
+        uses: actions/download-artifact@v4
+        with:
+          pattern: libbox-*
+          path: libbox-inputs
+          merge-multiple: true
+      - name: Merge libbox
+        run: |
+          mkdir -p code/app/libs
+          cd core
+          go run ./cmd/internal/merge_aar -output ../code/app/libs/libbox.aar ../libbox-inputs/*/libbox.aar
+      - name: Prepare signing
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          # Replaces upstream's app/release.keystore with this fork's key (never committed).
+          echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > code/app/release.keystore
+          {
+            echo "KEYSTORE_PASS=$SIGNING_KEYSTORE_PASSWORD"
+            echo "ALIAS_NAME=$SIGNING_KEY_ALIAS"
+            echo "ALIAS_PASS=$SIGNING_KEY_PASSWORD"
+          } > code/local.properties
+      - name: Build APK
+        working-directory: code
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+          FORK_REVISION: ${{ needs.plan.outputs.revision }}
+          UPDATE_REPOSITORY: ${{ github.repository }}
+        run: ./gradlew --no-daemon :app:assembleOtherRelease
+      - name: Collect
+        env:
+          VERSION_CODE: ${{ needs.plan.outputs.version_code }}
+          VERSION_NAME: ${{ needs.plan.outputs.version_name }}
+        run: |
+          rm -f code/app/release.keystore code/local.properties
+          mkdir dist
+          cp code/app/build/outputs/apk/other/release/*.apk dist/
+          printf '{\n  "version_code": %s,\n  "version_name": "%s"\n}\n' "$VERSION_CODE" "$VERSION_NAME" > dist/SFA-version-metadata.json
+          cat dist/SFA-version-metadata.json
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$APKSIGNER" verify --print-certs dist/*-universal.apk | grep -m1 "SHA-256" | tee cert.txt
+          ls -la dist
+      - name: Write release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CORE_TAG: ${{ needs.plan.outputs.core_tag }}
+          BASE: ${{ needs.plan.outputs.base }}
+          COMMIT: ${{ needs.plan.outputs.commit }}
+        run: |
+          {
+            gh release view "$CORE_TAG" --repo SagerNet/sing-box --json body --jq .body || true
+            echo
+            echo "---"
+            echo "Fork build of [sing-box $CORE_TAG](https://github.com/SagerNet/sing-box/releases/tag/$CORE_TAG)."
+            echo
+            echo "Fork changes:"
+            git -C code log --reverse --format='- %s' "$BASE..$COMMIT"
+            echo
+            echo "Signing certificate: \`$(sed 's/.*: //' cert.txt)\`"
+          } > notes.md
+          cat notes.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          COMMIT: ${{ needs.plan.outputs.commit }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+        run: |
+          if [ "$PRERELEASE" = "true" ]; then FLAGS="--prerelease --latest=false"; else FLAGS="--latest"; fi
+          gh release create "$TAG" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$COMMIT" \
+            --title "$TAG" \
+            --notes-file notes.md \
+            $FLAGS
