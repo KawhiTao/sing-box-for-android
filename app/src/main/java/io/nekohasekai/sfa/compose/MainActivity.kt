@@ -265,6 +265,12 @@ class MainActivity :
         }
     }
 
+    // fork: apply the "hide from recents" setting to this task
+    override fun onResume() {
+        super.onResume()
+        io.nekohasekai.sfa.fork.RecentTasks.sync(this)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
