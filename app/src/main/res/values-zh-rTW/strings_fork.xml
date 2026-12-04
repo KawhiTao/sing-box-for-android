@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Strings added by this fork. Kept in a separate file so upstream string updates never conflict. -->
+<resources>
+    <string name="fork_hide_from_recents">在最近任務中隱藏</string>
+    <string name="fork_hide_from_recents_description">開啟後，應用程式不會顯示在最近任務（多工）畫面</string>
+</resources>
