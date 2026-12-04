@@ -573,6 +573,9 @@ fun AppSettingsScreen(
                     ),
                 )
 
+                // fork: hide from recents switch
+                io.nekohasekai.sfa.fork.HideFromRecentsItem()
+
                 ListItem(
                     headlineContent = {
                         Text(
