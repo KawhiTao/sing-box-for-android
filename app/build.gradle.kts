@@ -57,6 +57,12 @@ fun getVersionProps(propName: String): String {
     return ""
 }
 
+// fork: version code = upstream VERSION_CODE * 100 + FORK_REVISION, so a rebuild of the
+// same upstream version (revision 1, 2, ...) can still update the installed app.
+val forkRevision = System.getenv("FORK_REVISION")?.toIntOrNull() ?: 0
+// fork: GitHub repository (owner/name) whose releases the in-app updater checks.
+val updateRepository = System.getenv("UPDATE_REPOSITORY")?.takeIf { it.isNotBlank() } ?: "KawhiTao/sing-box-for-android"
+
 android {
     namespace = "io.nekohasekai.sfa"
     compileSdk = 37
@@ -75,9 +81,10 @@ android {
         applicationId = "io.nekohasekai.sfa"
         minSdk = 24
         targetSdk = 37
-        versionCode = getVersionProps("VERSION_CODE").toInt()
-        versionName = getVersionProps("VERSION_NAME")
+        versionCode = getVersionProps("VERSION_CODE").toInt() * 100 + forkRevision
+        versionName = getVersionProps("VERSION_NAME") + if (forkRevision > 0) "-r$forkRevision" else ""
         base.archivesName.set("SFA-${versionName}")
+        buildConfigField("String", "UPDATE_REPOSITORY", "\"$updateRepository\"")
     }
 
     signingConfigs {
