@@ -3,4 +3,7 @@
 <resources>
     <string name="fork_hide_from_recents">Скрыть из недавних</string>
     <string name="fork_hide_from_recents_description">Не показывать приложение на экране недавних задач</string>
+    <string name="fork_private_dns_strict_title">Частный DNS в строгом режиме</string>
+    <string name="fork_private_dns_strict_message">Android отправляет DNS-запросы на %1$s по DNS-over-TLS (порт 853) в обход DNS-правил sing-box. Если конфигурация блокирует порт 853, сайты перестанут открываться. Выберите для частного DNS режим «Автоматически» или «Отключено».</string>
+    <string name="fork_open_settings">Открыть настройки</string>
 </resources>
