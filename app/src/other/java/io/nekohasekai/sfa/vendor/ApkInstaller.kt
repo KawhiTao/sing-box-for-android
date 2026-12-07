@@ -46,11 +46,19 @@ object ApkInstaller {
     }
 
     suspend fun install(context: Context, apkFile: File, method: InstallMethod = getConfiguredMethod()) {
+        // fork: remember that the service was running, so it comes back after the update
+        io.nekohasekai.sfa.fork.UpdateRestart.beforeInstall()
         stopServiceIfRunning()
-        when (method) {
-            InstallMethod.SHIZUKU -> ShizukuInstaller.install(apkFile)
-            InstallMethod.ROOT -> RootInstaller.install(apkFile)
-            InstallMethod.PACKAGE_INSTALLER -> SystemPackageInstaller.install(context, apkFile)
+        try {
+            when (method) {
+                InstallMethod.SHIZUKU -> ShizukuInstaller.install(apkFile)
+                InstallMethod.ROOT -> RootInstaller.install(apkFile)
+                InstallMethod.PACKAGE_INSTALLER -> SystemPackageInstaller.install(context, apkFile)
+            }
+        } catch (e: Exception) {
+            // fork: the update did not start, so start the service again
+            io.nekohasekai.sfa.fork.UpdateRestart.onInstallFailed()
+            throw e
         }
     }
 
