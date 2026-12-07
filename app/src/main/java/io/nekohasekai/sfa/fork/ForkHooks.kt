@@ -1,6 +1,7 @@
 package io.nekohasekai.sfa.fork
 
 import android.app.Activity
+import android.content.Intent
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import io.nekohasekai.sfa.database.Settings
@@ -23,5 +24,11 @@ object ForkHooks {
                 Vendor.scheduleAutoUpdate()
             }
         }
+    }
+
+    /** The screen to open for an intent from this fork's code, or null. */
+    fun navigationRoute(intent: Intent): String? {
+        if (intent.getBooleanExtra(UpdateNotification.EXTRA_OPEN_UPDATE, false)) return "settings/app"
+        return null
     }
 }
