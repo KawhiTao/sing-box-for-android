@@ -88,6 +88,24 @@ jobs:
         with:
           repository: SagerNet/sing-box
           ref: ${{ needs.plan.outputs.core_tag }}
+      - name: Checkout core patches
+        uses: actions/checkout@v5
+        with:
+          path: fork-ci
+          sparse-checkout: .github/core-patches
+      - name: Apply core patches
+        # A patch that no longer applies is skipped with a warning, so a release is never blocked by it.
+        run: |
+          shopt -s nullglob
+          for patch in fork-ci/.github/core-patches/*.patch; do
+            if git apply --check "$patch"; then
+              git apply "$patch"
+              echo "applied $(basename "$patch")"
+            else
+              echo "::warning::Core patch $(basename "$patch") does not apply to ${{ needs.plan.outputs.core_tag }}, skipped"
+            fi
+          done
+          rm -rf fork-ci
       - name: Setup Go
         uses: actions/setup-go@v5
         with:

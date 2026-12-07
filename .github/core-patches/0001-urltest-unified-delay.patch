@@ -1,0 +1,19 @@
+--- a/common/urltest/urltest.go
++++ b/common/urltest/urltest.go
+@@ -159,5 +159,16 @@
+ 	}
+ 	resp.Body.Close()
+ 	t = uint16(time.Since(start) / time.Millisecond)
++	// fork: unified delay, as in Clash. Time a second request over the connection the
++	// first one opened, so the result is one round trip through the outbound without the
++	// handshakes. Keep the first result if that connection cannot be reused.
++	start = time.Now()
++	resp, err = client.Do(req.WithContext(ctx))
++	if err != nil {
++		err = nil
++		return
++	}
++	resp.Body.Close()
++	t = uint16(time.Since(start) / time.Millisecond)
+ 	return
+ }
