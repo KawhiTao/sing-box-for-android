@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- fork: background updates are downloaded and announced, not installed -->
+    <string name="auto_update_description">به‌روزرسانی‌ها را در پس‌زمینه دانلود کن و برای نصب اطلاع بده</string>
+</resources>
