@@ -77,20 +77,19 @@ class UpdateWorker(private val appContext: Context, params: WorkerParameters) : 
             Log.d(TAG, "Update available: ${updateInfo.versionName}")
             UpdateState.setUpdate(updateInfo)
 
-            // fork: install in the background only when the system will not ask, since no one is there to answer
-            if (Settings.silentInstallEnabled && ApkInstaller.canSilentInstall() &&
-                (ApkInstaller.getConfiguredMethod() != InstallMethod.PACKAGE_INSTALLER ||
-                    io.nekohasekai.sfa.fork.UpdateRestart.systemInstallerCanSkipPrompt(appContext))
-            ) {
-                Log.d(TAG, "Downloading update...")
-                val apkFile = ApkDownloader().use { it.download(updateInfo.downloadUrl) }
-
-                Log.d(TAG, "Installing update...")
-                ApkInstaller.install(appContext, apkFile)
-                Log.d(TAG, "Update installed successfully")
-            } else {
-                Log.d(TAG, "Silent install not available, update will be shown on next app launch")
+            // fork: download the update, then let the user start the install from a notification.
+            // Installing stops the VPN (killing it mid-update breaks TCP through the next tunnel
+            // until a reboot), and an unattended install can wait behind a dialog such as Play
+            // Protect's scan prompt for hours, with the VPN off the whole time.
+            if (io.nekohasekai.sfa.fork.UpdateNotification.isAnnounced(updateInfo)) {
+                Log.d(TAG, "Update already downloaded and announced")
+                return Result.success()
             }
+            Log.d(TAG, "Downloading update...")
+            val apkFile = ApkDownloader().use { it.download(updateInfo.downloadUrl) }
+            UpdateState.saveApkPath(apkFile)
+            io.nekohasekai.sfa.fork.UpdateNotification.show(appContext, updateInfo)
+            Log.d(TAG, "Update downloaded, notified the user")
 
             Result.success()
         } catch (e: Exception) {

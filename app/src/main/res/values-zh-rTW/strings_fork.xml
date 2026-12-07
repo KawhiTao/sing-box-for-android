@@ -8,4 +8,7 @@
     <string name="fork_open_settings">開啟設定</string>
     <string name="fork_switch_node">切換節點</string>
     <string name="fork_switched_to">已切換到 %1$s</string>
+    <string name="fork_update_channel">更新</string>
+    <string name="fork_update_ready">更新 %1$s 已下載</string>
+    <string name="fork_update_tap_to_install">輕觸以安裝</string>
 </resources>
