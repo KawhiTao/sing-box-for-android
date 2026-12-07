@@ -265,10 +265,10 @@ class MainActivity :
         }
     }
 
-    // fork: apply the "hide from recents" setting to this task
+    // fork: apply the "hide from recents" setting to this task, schedule auto update
     override fun onResume() {
         super.onResume()
-        io.nekohasekai.sfa.fork.RecentTasks.sync(this)
+        io.nekohasekai.sfa.fork.ForkHooks.onMainActivityResume(this)
     }
 
     override fun onNewIntent(intent: Intent) {
