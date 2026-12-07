@@ -8,4 +8,7 @@
     <string name="fork_open_settings">Открыть настройки</string>
     <string name="fork_switch_node">Сменить узел</string>
     <string name="fork_switched_to">Выбран узел %1$s</string>
+    <string name="fork_update_channel">Обновления</string>
+    <string name="fork_update_ready">Обновление %1$s загружено</string>
+    <string name="fork_update_tap_to_install">Нажмите, чтобы установить</string>
 </resources>

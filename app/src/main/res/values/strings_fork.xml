@@ -8,4 +8,7 @@
     <string name="fork_open_settings">Open settings</string>
     <string name="fork_switch_node">Switch node</string>
     <string name="fork_switched_to">Switched to %1$s</string>
+    <string name="fork_update_channel">Updates</string>
+    <string name="fork_update_ready">Update %1$s is ready</string>
+    <string name="fork_update_tap_to_install">Tap to install</string>
 </resources>
