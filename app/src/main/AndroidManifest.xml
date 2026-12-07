@@ -149,6 +149,15 @@
             </intent-filter>
         </activity>
 
+        <!-- fork: node picker opened from the service notification -->
+        <activity
+            android:name=".fork.NodePickerActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/AppTheme.Share" />
+
         <service
             android:name=".bg.TileService"
             android:directBootAware="true"
