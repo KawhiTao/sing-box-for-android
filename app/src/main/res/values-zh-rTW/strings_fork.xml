@@ -6,4 +6,6 @@
     <string name="fork_private_dns_strict_title">系統「私人 DNS」為嚴格模式</string>
     <string name="fork_private_dns_strict_message">系統會把 DNS 查詢以 DoT（853 埠）傳給 %1$s，不經過 sing-box 的 DNS 規則。如果設定封鎖了 853 埠，網頁會無法開啟。建議將私人 DNS 改為「自動」或「關閉」。</string>
     <string name="fork_open_settings">開啟設定</string>
+    <string name="fork_switch_node">切換節點</string>
+    <string name="fork_switched_to">已切換到 %1$s</string>
 </resources>
