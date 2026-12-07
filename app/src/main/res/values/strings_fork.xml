@@ -6,4 +6,6 @@
     <string name="fork_private_dns_strict_title">Private DNS is in strict mode</string>
     <string name="fork_private_dns_strict_message">Android sends DNS queries to %1$s over DNS-over-TLS (port 853), so they skip sing-box\'s DNS rules. If your configuration blocks port 853, websites stop loading. Set Private DNS to Automatic or Off.</string>
     <string name="fork_open_settings">Open settings</string>
+    <string name="fork_switch_node">Switch node</string>
+    <string name="fork_switched_to">Switched to %1$s</string>
 </resources>
