@@ -6,4 +6,6 @@
     <string name="fork_private_dns_strict_title">系统「私人 DNS」为严格模式</string>
     <string name="fork_private_dns_strict_message">系统会把 DNS 查询以 DoT（853 端口）发给 %1$s，不经过 sing-box 的 DNS 规则。如果配置拦截了 853 端口，网页会打不开。建议把私人 DNS 改为「自动」或「关闭」。</string>
     <string name="fork_open_settings">打开设置</string>
+    <string name="fork_switch_node">切换节点</string>
+    <string name="fork_switched_to">已切换到 %1$s</string>
 </resources>

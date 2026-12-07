@@ -1,0 +1,291 @@
+package io.nekohasekai.sfa.fork
+
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.lifecycleScope
+import io.nekohasekai.libbox.Libbox
+import io.nekohasekai.libbox.OutboundGroup
+import io.nekohasekai.sfa.R
+import io.nekohasekai.sfa.compose.model.Group
+import io.nekohasekai.sfa.compose.model.GroupItem
+import io.nekohasekai.sfa.compose.screen.tools.outboundDelayColor
+import io.nekohasekai.sfa.compose.theme.Theme
+import io.nekohasekai.sfa.utils.CommandClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * A small dialog, opened from the service notification, to switch the node of a selector
+ * group without opening the app.
+ */
+class NodePickerActivity :
+    ComponentActivity(),
+    CommandClient.Handler {
+    private var groups by mutableStateOf<List<Group>?>(null)
+    private var error by mutableStateOf<String?>(null)
+    private var testing by mutableStateOf(false)
+
+    /** The node being switched to, shown as selected until the core confirms it. */
+    private var switching by mutableStateOf<Pair<String, String>?>(null)
+    private lateinit var commandClient: CommandClient
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // draw the dim behind the status bar too
+        enableEdgeToEdge()
+        commandClient = CommandClient(lifecycleScope, CommandClient.ConnectionType.Groups, this, localOnly = true)
+        commandClient.connect()
+        setContent {
+            Theme {
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))
+                NodePickerDialog(
+                    groups = groups,
+                    error = error,
+                    testing = testing,
+                    switching = switching,
+                    onSelect = ::select,
+                    onUrlTest = ::urlTest,
+                    onDismiss = ::finish,
+                )
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        commandClient.disconnect()
+        super.onDestroy()
+    }
+
+    override fun updateGroups(newGroups: MutableList<OutboundGroup>) {
+        val converted = newGroups.map { Group(it) }
+        runOnUiThread {
+            groups = converted
+            error = null
+        }
+    }
+
+    override fun onConnectionError(message: String) {
+        runOnUiThread { error = message }
+    }
+
+    private fun select(groupTag: String, itemTag: String) {
+        if (switching != null) return
+        switching = groupTag to itemTag
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                Libbox.newStandaloneCommandClient().selectOutbound(groupTag, itemTag)
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        this@NodePickerActivity,
+                        getString(R.string.fork_switched_to, itemTag),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    finish()
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    switching = null
+                    error = e.message ?: e.toString()
+                }
+            }
+        }
+    }
+
+    private fun urlTest(groupTag: String) {
+        if (testing) return
+        testing = true
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                Libbox.newStandaloneCommandClient().urlTest(groupTag)
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { error = e.message ?: e.toString() }
+            } finally {
+                withContext(Dispatchers.Main) { testing = false }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NodePickerDialog(
+    groups: List<Group>?,
+    error: String?,
+    testing: Boolean,
+    switching: Pair<String, String>?,
+    onSelect: (groupTag: String, itemTag: String) -> Unit,
+    onUrlTest: (groupTag: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val selectable = groups.orEmpty().filter { it.selectable }
+    var currentTag by rememberSaveable { mutableStateOf<String?>(null) }
+    val current = selectable.firstOrNull { it.tag == currentTag } ?: selectable.firstOrNull()
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Column(modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)) {
+                Text(
+                    text = stringResource(R.string.fork_switch_node),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+                when {
+                    groups == null && error == null -> Box(
+                        modifier = Modifier.fillMaxWidth().padding(32.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator()
+                    }
+
+                    current == null -> Text(
+                        text = if (groups == null) stringResource(R.string.service_not_started) else error.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                    )
+
+                    else -> {
+                        if (selectable.size > 1) {
+                            Row(
+                                modifier = Modifier
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                selectable.forEach { group ->
+                                    FilterChip(
+                                        selected = group.tag == current.tag,
+                                        onClick = { currentTag = group.tag },
+                                        label = { Text(group.tag) },
+                                    )
+                                }
+                            }
+                        } else {
+                            Text(
+                                text = current.tag,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                            )
+                        }
+                        if (error != null) {
+                            Text(
+                                text = error,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(horizontal = 24.dp),
+                            )
+                        }
+                        LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                            items(current.items, key = { it.tag }) { item ->
+                                NodeRow(
+                                    item = item,
+                                    selected = if (switching != null && switching.first == current.tag) {
+                                        item.tag == switching.second
+                                    } else {
+                                        item.tag == current.selected
+                                    },
+                                    nested = groups.orEmpty().firstOrNull { it.tag == item.tag }?.selected,
+                                    onClick = { onSelect(current.tag, item.tag) },
+                                )
+                            }
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (current != null) {
+                        TextButton(onClick = { onUrlTest(current.tag) }, enabled = !testing) {
+                            if (testing) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            } else {
+                                Text(stringResource(R.string.url_test))
+                            }
+                        }
+                    }
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.close))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NodeRow(item: GroupItem, selected: Boolean, nested: String?, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = 12.dp, end = 24.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
+            Text(
+                text = item.tag,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = if (nested.isNullOrEmpty()) item.displayType else "${item.displayType} → $nested",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (item.urlTestDelay > 0) {
+            Text(
+                text = "${item.urlTestDelay} ms",
+                style = MaterialTheme.typography.labelMedium,
+                color = outboundDelayColor(item.urlTestDelay),
+            )
+        }
+    }
+}
