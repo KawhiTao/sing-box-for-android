@@ -6,4 +6,6 @@
     <string name="fork_private_dns_strict_title">DNS خصوصی در حالت سخت‌گیرانه است</string>
     <string name="fork_private_dns_strict_message">اندروید پرس‌وجوهای DNS را با DNS-over-TLS (درگاه 853) به %1$s می‌فرستد و قوانین DNS در sing-box روی آن‌ها اعمال نمی‌شود. اگر پیکربندی شما درگاه 853 را مسدود کند، وب‌سایت‌ها باز نمی‌شوند. DNS خصوصی را روی «خودکار» یا «خاموش» بگذارید.</string>
     <string name="fork_open_settings">باز کردن تنظیمات</string>
+    <string name="fork_switch_node">تغییر سرور</string>
+    <string name="fork_switched_to">به %1$s تغییر کرد</string>
 </resources>
