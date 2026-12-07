@@ -46,7 +46,8 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
 
     @OptIn(DelicateCoroutinesApi::class)
     private val commandClient =
-        CommandClient(GlobalScope, CommandClient.ConnectionType.Status, this, localOnly = true)
+        // fork: also subscribe to groups, to show the selected node
+        CommandClient(GlobalScope, io.nekohasekai.sfa.fork.NotificationNode.connectionTypes, this, localOnly = true)
     private var receiverRegistered = false
 
     private val notificationBuilder by lazy {
@@ -78,6 +79,8 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
                         ),
                     ).build(),
                 )
+                // fork: "Switch node" button
+                io.nekohasekai.sfa.fork.NotificationNode.addSwitchAction(this, service)
             }
     }
 
@@ -124,8 +127,14 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
             Libbox.formatBytes(status.uplink) + "/s ↑\t" + Libbox.formatBytes(status.downlink) + "/s ↓"
         Application.notificationManager.notify(
             notificationId,
-            notificationBuilder.setContentText(content).build(),
+            // fork: show the selected node
+            io.nekohasekai.sfa.fork.NotificationNode.apply(notificationBuilder.setContentText(content)).build(),
         )
+    }
+
+    // fork: remember the selected node for the next status update
+    override fun updateGroups(newGroups: MutableList<io.nekohasekai.libbox.OutboundGroup>) {
+        io.nekohasekai.sfa.fork.NotificationNode.updateGroups(newGroups)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -142,6 +151,7 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
 
     fun close() {
         commandClient.disconnect()
+        io.nekohasekai.sfa.fork.NotificationNode.reset()
         ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE)
         if (receiverRegistered) {
             service.unregisterReceiver(this)
