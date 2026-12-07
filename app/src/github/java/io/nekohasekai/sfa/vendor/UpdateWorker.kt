@@ -77,7 +77,11 @@ class UpdateWorker(private val appContext: Context, params: WorkerParameters) : 
             Log.d(TAG, "Update available: ${updateInfo.versionName}")
             UpdateState.setUpdate(updateInfo)
 
-            if (Settings.silentInstallEnabled && ApkInstaller.canSilentInstall()) {
+            // fork: install in the background only when the system will not ask, since no one is there to answer
+            if (Settings.silentInstallEnabled && ApkInstaller.canSilentInstall() &&
+                (ApkInstaller.getConfiguredMethod() != InstallMethod.PACKAGE_INSTALLER ||
+                    io.nekohasekai.sfa.fork.UpdateRestart.systemInstallerCanSkipPrompt(appContext))
+            ) {
                 Log.d(TAG, "Downloading update...")
                 val apkFile = ApkDownloader().use { it.download(updateInfo.downloadUrl) }
 
