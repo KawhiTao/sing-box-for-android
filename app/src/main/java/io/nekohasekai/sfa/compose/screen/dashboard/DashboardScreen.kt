@@ -139,6 +139,8 @@ fun DashboardScreen(
     Box(
         modifier = Modifier.fillMaxSize(),
     ) {
+        // fork: warn when the system Private DNS is in strict mode
+        val strictPrivateDns = if (isRemote) null else io.nekohasekai.sfa.fork.rememberStrictPrivateDnsServer()
         val bottomPadding = when {
             showStartFab -> 88.dp
             showStatusBar -> 74.dp
@@ -153,6 +155,12 @@ fun DashboardScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(bottom = bottomPadding),
         ) {
+            // fork: Private DNS warning
+            if (strictPrivateDns != null) {
+                item(key = "fork_private_dns") {
+                    io.nekohasekai.sfa.fork.PrivateDnsWarningCard(strictPrivateDns)
+                }
+            }
             // Dynamic dashboard cards
             // Show cards when service is running OR if it's the Profiles card (always available)
             val serviceRunning = uiState.isStatusVisible
