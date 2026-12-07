@@ -23,6 +23,16 @@ class InstallResultReceiver : BroadcastReceiver() {
 
         when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                // fork: in the background (auto update) the install prompt cannot be shown, so drop this
+                // session and start the service again; the update is offered when the app is opened
+                if (!io.nekohasekai.sfa.fork.UpdateRestart.isAppInForeground()) {
+                    Log.d(TAG, "Install needs confirmation but the app is in the background, skipping")
+                    val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+                    io.nekohasekai.sfa.fork.UpdateRestart.onInstallFailed(goAsync()) {
+                        if (sessionId != -1) context.packageManager.packageInstaller.abandonSession(sessionId)
+                    }
+                    return
+                }
                 val confirmIntent = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
                     intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
                 } else {
@@ -41,6 +51,8 @@ class InstallResultReceiver : BroadcastReceiver() {
             else -> {
                 Log.e(TAG, "Installation failed: $status - $message")
                 UpdateState.setInstallStatus(UpdateState.InstallStatus.Failed(message ?: "Unknown error"))
+                // fork: the update was cancelled or failed, so start the service again
+                io.nekohasekai.sfa.fork.UpdateRestart.onInstallFailed(goAsync())
             }
         }
     }

@@ -22,6 +22,8 @@ class BootReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         GlobalScope.launch(Dispatchers.IO) {
             try {
+                // fork: start the service again if an in-app update stopped it
+                io.nekohasekai.sfa.fork.UpdateRestart.onBootOrPackageReplaced()
                 if (Settings.startedByUser) {
                     CrashReportManager.refresh()
                     if (CrashReportManager.unreadCount.value > 0) {
