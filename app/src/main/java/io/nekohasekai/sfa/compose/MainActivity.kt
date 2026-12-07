@@ -280,6 +280,11 @@ class MainActivity :
         if (intent == null) {
             return
         }
+        // fork: the update notification opens the app settings screen
+        io.nekohasekai.sfa.fork.ForkHooks.navigationRoute(intent)?.let {
+            pendingNavigationRoute.value = it
+            return
+        }
         if (intent.categories?.contains("de.robv.android.xposed.category.MODULE_SETTINGS") == true) {
             pendingNavigationRoute.value = "settings/privilege"
         }
