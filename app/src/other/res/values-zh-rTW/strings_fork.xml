@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- fork: background updates are downloaded and announced, not installed -->
+    <string name="auto_update_description">在背景下載更新，下載完成後通知你安裝</string>
+</resources>
