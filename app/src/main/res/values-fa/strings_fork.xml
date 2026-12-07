@@ -8,4 +8,7 @@
     <string name="fork_open_settings">باز کردن تنظیمات</string>
     <string name="fork_switch_node">تغییر سرور</string>
     <string name="fork_switched_to">به %1$s تغییر کرد</string>
+    <string name="fork_update_channel">به‌روزرسانی‌ها</string>
+    <string name="fork_update_ready">به‌روزرسانی %1$s دانلود شد</string>
+    <string name="fork_update_tap_to_install">برای نصب ضربه بزنید</string>
 </resources>
