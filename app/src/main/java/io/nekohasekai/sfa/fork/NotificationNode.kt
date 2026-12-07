@@ -1,0 +1,53 @@
+package io.nekohasekai.sfa.fork
+
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import io.nekohasekai.libbox.OutboundGroup
+import io.nekohasekai.sfa.R
+import io.nekohasekai.sfa.bg.ServiceNotification
+import io.nekohasekai.sfa.utils.CommandClient
+
+/**
+ * Shows the node selected in the first selector group in the service notification,
+ * and adds a button that opens [NodePickerActivity].
+ */
+object NotificationNode {
+    /** What the notification's command client subscribes to: upstream's status, plus groups. */
+    val connectionTypes = listOf(CommandClient.ConnectionType.Status, CommandClient.ConnectionType.Groups)
+
+    @Volatile
+    private var text: String? = null
+
+    fun updateGroups(groups: List<OutboundGroup>) {
+        val main = groups.firstOrNull { it.selectable }
+        text = main?.let {
+            // When the selection is itself a group (such as a urltest group), show its pick too.
+            val nested = groups.firstOrNull { group -> group.tag == it.selected }?.selected
+            if (nested.isNullOrEmpty()) "${it.tag}: ${it.selected}" else "${it.tag}: ${it.selected} → $nested"
+        }
+    }
+
+    fun apply(builder: NotificationCompat.Builder): NotificationCompat.Builder = builder.setSubText(text)
+
+    fun addSwitchAction(builder: NotificationCompat.Builder, context: Context) {
+        val intent = Intent(context, NodePickerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        builder.addAction(
+            NotificationCompat.Action.Builder(
+                0,
+                context.getString(R.string.fork_switch_node),
+                PendingIntent.getActivity(
+                    context,
+                    1,
+                    intent,
+                    ServiceNotification.flags,
+                ),
+            ).build(),
+        )
+    }
+
+    fun reset() {
+        text = null
+    }
+}
