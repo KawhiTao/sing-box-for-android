@@ -161,6 +161,16 @@ fun DashboardScreen(
                     io.nekohasekai.sfa.fork.PrivateDnsWarningCard(strictPrivateDns)
                 }
             }
+            // fork: where the traffic leaves from
+            if (!isRemote && uiState.isStatusVisible) {
+                item(key = "fork_exit_ip") {
+                    io.nekohasekai.sfa.fork.ExitIpCard(
+                        commandClient = viewModel.commandClient,
+                        mode = uiState.selectedClashMode,
+                        startedAt = uiState.serviceStartTime,
+                    )
+                }
+            }
             // Dynamic dashboard cards
             // Show cards when service is running OR if it's the Profiles card (always available)
             val serviceRunning = uiState.isStatusVisible
