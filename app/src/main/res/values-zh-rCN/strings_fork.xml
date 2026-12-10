@@ -11,4 +11,27 @@
     <string name="fork_update_channel">更新</string>
     <string name="fork_update_ready">更新 %1$s 已下载</string>
     <string name="fork_update_tap_to_install">点按以安装</string>
+    <string name="fork_log_no_network_title">手机暂时没有网络</string>
+    <string name="fork_log_no_network_body">系统报告当前没有可用的网络，通常发生在 Wi-Fi 和移动数据切换、或信号变差的时候。sing-box 会等网络恢复后自动继续，这条附近的其他错误也是同一时刻引起的。只在切换网络时出现就不用处理。</string>
+    <string name="fork_log_dns_title">域名解析失败</string>
+    <string name="fork_log_dns_body">DNS 查询没有拿到可用的结果。如果紧跟在网络切换之后，是同一次短暂断网引起的。如果一直出现，可能是配置里的 DNS 服务器被屏蔽或连不上：检查配置的 dns 部分，或换一个 DNS 服务器。</string>
+    <string name="fork_log_certificate_title">TLS 证书校验失败</string>
+    <string name="fork_log_certificate_body">对方的证书没能通过校验：可能已过期、和域名不符，或者手机时间不对。检查服务器证书和出站 tls 里的 server_name，并确认手机时间准确。</string>
+    <string name="fork_log_deadline_title">等待超时</string>
+    <string name="fork_log_deadline_body">在时间上限内没有等到对方回应（和节点握手最多等 15 秒）。通常是 TCP 连上了，但 TLS/Reality 握手没有回音。偶尔一条多半是线路抖动；同一个节点经常出现，说明这个节点或线路不稳，换个节点试试。</string>
+    <string name="fork_log_timeout_title">连接超时</string>
+    <string name="fork_log_timeout_body">对方没有及时回应（建立连接最多等 5 秒）。可能是节点宕机、端口被封，或网络很差。某个节点一直出现的话，检查一下这个节点。</string>
+    <string name="fork_log_refused_title">连接被拒绝</string>
+    <string name="fork_log_refused_body">对方有回应，但那个端口上没有服务在监听。可能是节点上的代理服务停了，或者配置里的端口写错了。</string>
+    <string name="fork_log_reset_title">连接被重置</string>
+    <string name="fork_log_reset_body">连接在中途被切断。常见原因是沿途的防火墙或网络干扰，也可能是服务器重启或拒绝了这个客户端。偶尔出现正常；某个节点频繁出现，说明它可能被干扰了。</string>
+    <string name="fork_log_unreachable_title">没有可用的路径</string>
+    <string name="fork_log_unreachable_body">手机没有通往这个地址的路，例如当前网络不支持 IPv6 却要连 IPv6 地址，或者根本没有网络。如果目标是 IPv6，可以考虑在 DNS 策略里优先 IPv4。</string>
+    <string name="fork_log_eof_title">对方提前断开</string>
+    <string name="fork_log_eof_body">对方在交互完成前关闭了连接。如果是代理节点，常见原因是握手被拒：检查 UUID、密码或 Reality 参数是否和服务端一致。偶尔一条属于正常。</string>
+    <string name="fork_log_canceled_title">请求已取消</string>
+    <string name="fork_log_canceled_body">连接还没完成就被放弃了，通常是发起请求的应用放弃或关闭了，或者配置被重新加载。这是正常现象，不用处理。</string>
+    <string name="fork_log_destination">目标</string>
+    <string name="fork_log_outbound">节点</string>
+    <string name="fork_log_duration">耗时</string>
 </resources>
