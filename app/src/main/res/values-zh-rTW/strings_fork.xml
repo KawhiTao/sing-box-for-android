@@ -35,4 +35,11 @@
     <string name="fork_log_outbound">節點</string>
     <string name="fork_log_duration">耗時</string>
     <string name="fork_node_failures">最近 %2$d 分鐘失敗 %1$d 次</string>
+    <string name="fork_exit_ip">出口 IP</string>
+    <string name="fork_exit_ip_refresh">重新檢測</string>
+    <string name="fork_exit_ip_checking">檢測中…</string>
+    <string name="fork_exit_ip_timeout">逾時，節點可能無法使用</string>
+    <string name="fork_exit_ip_cut_off">連線被中斷，節點可能無法使用</string>
+    <string name="fork_exit_ip_dns">無法解析檢測服務的網域，DNS 可能不正常</string>
+    <string name="fork_exit_ip_failed">檢測失敗：%s</string>
 </resources>
