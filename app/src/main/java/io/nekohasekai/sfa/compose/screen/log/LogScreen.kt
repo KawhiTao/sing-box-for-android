@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -36,6 +37,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -138,6 +140,12 @@ fun LogScreen(
     val resolvedTitle = title ?: stringResource(R.string.title_log)
     val remoteServer by RemoteControlManager.remoteServer.collectAsState()
     val remoteServers by rememberRemoteServers()
+
+    // fork: tapping an error line explains it
+    var explainedMessage by remember { mutableStateOf<String?>(null) }
+    explainedMessage?.let { message ->
+        io.nekohasekai.sfa.fork.LogExplanationDialog(message) { explainedMessage = null }
+    }
     val emptyStateMessage = emptyMessage ?: stringResource(R.string.privilege_settings_hook_logs_empty)
 
     OverrideTopBar {
@@ -530,11 +538,19 @@ fun LogScreen(
                         items = uiState.logs,
                         key = { _, log -> log.id },
                     ) { index, log ->
+                        // fork: warnings and errors with an explanation show an icon and open it on tap
+                        val explainable = remember(log.id) {
+                            log.entry.level.priority <= LogLevel.WARNING.priority &&
+                                io.nekohasekai.sfa.fork.LogExplainer.explain(
+                                    io.nekohasekai.sfa.fork.ForkLog.stripAnsi(log.entry.message),
+                                ) != null
+                        }
                         LogItem(
                             annotatedString = log.annotatedString,
                             index = index,
                             isSelected = uiState.selectedLogIndices.contains(index),
                             isSelectionMode = uiState.isSelectionMode,
+                            explainable = explainable,
                             onLongClick = {
                                 if (!uiState.isSelectionMode) {
                                     resolvedViewModel.toggleSelectionMode()
@@ -544,6 +560,8 @@ fun LogScreen(
                             onClick = {
                                 if (uiState.isSelectionMode) {
                                     resolvedViewModel.toggleLogSelection(index)
+                                } else if (explainable) {
+                                    explainedMessage = log.entry.message
                                 }
                             },
                         )
@@ -902,6 +920,7 @@ fun LogItem(
     isSelectionMode: Boolean,
     onLongClick: () -> Unit,
     onClick: () -> Unit,
+    explainable: Boolean = false,
 ) {
     val containerColor =
         if (isSelected) {
@@ -979,6 +998,15 @@ fun LogItem(
                 fontFamily = FontFamily.Monospace,
                 lineHeight = 18.sp,
             )
+            // fork: marks lines that open an explanation on tap
+            if (explainable && !isSelectionMode) {
+                Icon(
+                    imageVector = Icons.Outlined.Info,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 12.dp).size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
