@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -37,6 +38,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -142,6 +144,12 @@ fun LogScreen(
     val resolvedTitle = title ?: stringResource(R.string.title_log)
     val remoteServer by RemoteControlManager.remoteServer.collectAsState()
     val remoteServers by rememberRemoteServers()
+
+    // fork: tapping an error line explains it
+    var explainedMessage by remember { mutableStateOf<String?>(null) }
+    explainedMessage?.let { message ->
+        io.nekohasekai.sfa.fork.LogExplanationDialog(message) { explainedMessage = null }
+    }
     val emptyStateMessage = emptyMessage ?: stringResource(R.string.privilege_settings_hook_logs_empty)
 
     OverrideTopBar {
@@ -518,6 +526,8 @@ fun LogScreen(
                     isSelectionMode = uiState.isSelectionMode,
                     selectedLogIndices = uiState.selectedLogIndices,
                     bottomPadding = scaffoldPadding.calculateBottomPadding() + bottomPadding + 8.dp,
+                    // fork: tapping an error line explains it
+                    onExplain = { explainedMessage = it },
                 )
             }
         } // Close Column
@@ -881,6 +891,7 @@ private fun LogList(
     isSelectionMode: Boolean,
     selectedLogIndices: Set<Int>,
     bottomPadding: Dp,
+    onExplain: (String) -> Unit = {},
 ) {
     LazyColumn(
         state = listState,
@@ -892,6 +903,13 @@ private fun LogList(
             items = viewModel.logs,
             key = { _, log -> log.id },
         ) { index, log ->
+            // fork: warnings and errors with an explanation show an icon and open it on tap
+            val explainable = remember(log.id) {
+                log.level.priority <= LogLevel.WARNING.priority &&
+                    io.nekohasekai.sfa.fork.LogExplainer.explain(
+                        io.nekohasekai.sfa.fork.ForkLog.stripAnsi(log.message),
+                    ) != null
+            }
             LogItem(
                 message = log.message,
                 isSelected = selectedLogIndices.contains(index),
@@ -903,8 +921,13 @@ private fun LogList(
                     }
                 },
                 onClick = {
-                    if (isSelectionMode) viewModel.toggleLogSelection(index)
+                    if (isSelectionMode) {
+                        viewModel.toggleLogSelection(index)
+                    } else if (explainable) {
+                        onExplain(log.message)
+                    }
                 },
+                explainable = explainable,
             )
         }
     }
@@ -918,6 +941,7 @@ private fun LogItem(
     isSelectionMode: Boolean,
     onLongClick: () -> Unit,
     onClick: () -> Unit,
+    explainable: Boolean = false,
 ) {
     val containerColor =
         if (isSelected) {
@@ -997,6 +1021,15 @@ private fun LogItem(
                 fontFamily = FontFamily.Monospace,
                 lineHeight = 18.sp,
             )
+            // fork: marks lines that open an explanation on tap
+            if (explainable && !isSelectionMode) {
+                Icon(
+                    imageVector = Icons.Outlined.Info,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 12.dp).size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

@@ -30,6 +30,10 @@ class LogViewModel :
             handler = this,
         )
     private var lastServiceStatus: Status = Status.Stopped
+
+    // fork: shows the clock time in place of the seconds since the service started
+    @Volatile
+    private var clock = io.nekohasekai.sfa.fork.ForkLog.Clock(0)
     private val serviceStatusFlow = MutableStateFlow(Status.Stopped)
 
     init {
@@ -47,6 +51,7 @@ class LogViewModel :
                 )
             }.distinctUntilChanged().collect { target ->
                 if (target.connect) {
+                    clock = io.nekohasekai.sfa.fork.ForkLog.Clock(io.nekohasekai.sfa.fork.ForkLog.loadStartedAt())
                     commandClient.connect()
                 } else {
                     commandClient.disconnect()
@@ -60,7 +65,7 @@ class LogViewModel :
     private fun processLogEntry(entry: LogEntry): LogEntryData {
         val priority = entry.level
         val level = LogLevel.entries.find { it.priority == priority } ?: LogLevel.Default
-        return LogEntryData(logIdGenerator.incrementAndGet(), level, entry.message)
+        return LogEntryData(logIdGenerator.incrementAndGet(), level, clock.withClockTime(entry.message))
     }
 
     override fun updateServiceStatus(status: Status) {
@@ -123,6 +128,7 @@ class LogViewModel :
 
     override fun appendLogs(message: List<LogEntry>) {
         if (message.isEmpty()) return
+        clock.observe(message.map { it.message })
         val first = (message.size - maxLines).coerceAtLeast(0)
         val entries = message.subList(first, message.size).map(::processLogEntry)
         viewModelScope.launch(Dispatchers.Main) {
