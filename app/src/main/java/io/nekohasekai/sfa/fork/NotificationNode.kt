@@ -29,6 +29,13 @@ object NotificationNode {
         }
     }
 
+    /** The node in use: the pick of the first selector group, or the pick of the group it picked. */
+    fun currentNode(groups: List<OutboundGroup>): String? {
+        val main = groups.firstOrNull { it.selectable } ?: return null
+        val nested = groups.firstOrNull { it.tag == main.selected }?.selected
+        return nested?.takeIf { it.isNotEmpty() } ?: main.selected?.takeIf { it.isNotEmpty() }
+    }
+
     fun apply(builder: NotificationCompat.Builder): NotificationCompat.Builder = builder.setSubText(text)
 
     fun addSwitchAction(builder: NotificationCompat.Builder, context: Context) {
