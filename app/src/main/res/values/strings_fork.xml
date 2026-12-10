@@ -42,4 +42,8 @@
     <string name="fork_exit_ip_cut_off">The connection was cut off. The node may be down.</string>
     <string name="fork_exit_ip_dns">Could not look up the address of the check service. DNS may not be working.</string>
     <string name="fork_exit_ip_failed">Check failed: %s</string>
+    <string name="fork_node_alert_channel">Node failures</string>
+    <string name="fork_node_alert_title">%s keeps failing</string>
+    <string name="fork_node_alert_text">%1$d connections failed in the last minute: %2$s. Tap to switch nodes.</string>
+    <string name="fork_node_alert_text_plain">%d connections failed in the last minute. Tap to switch nodes.</string>
 </resources>
