@@ -42,4 +42,8 @@
     <string name="fork_exit_ip_cut_off">Соединение прервано. Возможно, узел не работает.</string>
     <string name="fork_exit_ip_dns">Не удалось получить адрес сервиса проверки. Возможно, DNS не работает.</string>
     <string name="fork_exit_ip_failed">Ошибка проверки: %s</string>
+    <string name="fork_node_alert_channel">Сбои узлов</string>
+    <string name="fork_node_alert_title">%s: сбой за сбоем</string>
+    <string name="fork_node_alert_text">Не удалось открыть соединений за последнюю минуту: %1$d (%2$s). Нажмите, чтобы сменить узел.</string>
+    <string name="fork_node_alert_text_plain">Не удалось открыть соединений за последнюю минуту: %d. Нажмите, чтобы сменить узел.</string>
 </resources>

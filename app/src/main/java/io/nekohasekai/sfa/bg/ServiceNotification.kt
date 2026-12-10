@@ -103,6 +103,8 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
     }
 
     suspend fun start() {
+        // fork: tell when a node picked by hand keeps failing
+        io.nekohasekai.sfa.fork.NodeAlert.start(service)
         if (Settings.dynamicNotification && checkPermission()) {
             commandClient.connect()
             withContext(Dispatchers.Main) {
@@ -152,6 +154,7 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
     fun close() {
         commandClient.disconnect()
         io.nekohasekai.sfa.fork.NotificationNode.reset()
+        io.nekohasekai.sfa.fork.NodeAlert.stop()
         ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE)
         if (receiverRegistered) {
             service.unregisterReceiver(this)

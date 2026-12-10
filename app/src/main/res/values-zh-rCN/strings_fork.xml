@@ -42,4 +42,8 @@
     <string name="fork_exit_ip_cut_off">连接被中断，节点可能不可用</string>
     <string name="fork_exit_ip_dns">无法解析检测服务的域名，DNS 可能不正常</string>
     <string name="fork_exit_ip_failed">检测失败：%s</string>
+    <string name="fork_node_alert_channel">节点故障提醒</string>
+    <string name="fork_node_alert_title">%s 连续失败</string>
+    <string name="fork_node_alert_text">最近 1 分钟有 %1$d 次连接失败：%2$s。点此切换节点</string>
+    <string name="fork_node_alert_text_plain">最近 1 分钟有 %d 次连接失败。点此切换节点</string>
 </resources>
