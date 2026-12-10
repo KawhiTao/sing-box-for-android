@@ -46,4 +46,11 @@
     <string name="fork_node_alert_title">%s پشت سر هم ناموفق است</string>
     <string name="fork_node_alert_text">در یک دقیقه گذشته %1$d اتصال ناموفق بود: %2$s. برای تعویض گره ضربه بزنید.</string>
     <string name="fork_node_alert_text_plain">در یک دقیقه گذشته %d اتصال ناموفق بود. برای تعویض گره ضربه بزنید.</string>
+    <string name="fork_node_traffic">ترافیک هر گره</string>
+    <string name="fork_node_traffic_today">امروز</string>
+    <string name="fork_node_traffic_month">این ماه</string>
+    <string name="fork_node_traffic_empty">هنوز ترافیکی از گره‌ها عبور نکرده است.</string>
+    <string name="fork_node_traffic_all">نمایش همه (%d)</string>
+    <string name="fork_node_traffic_less">نمایش کمتر</string>
+    <string name="fork_node_traffic_note">ترافیک ارسالی و دریافتی برنامه‌ها شمرده می‌شود. گره سربار پروتکل را هم جابه‌جا می‌کند، پس پنل VPS کمی بیشتر نشان می‌دهد.</string>
 </resources>

@@ -46,4 +46,11 @@
     <string name="fork_node_alert_title">%s keeps failing</string>
     <string name="fork_node_alert_text">%1$d connections failed in the last minute: %2$s. Tap to switch nodes.</string>
     <string name="fork_node_alert_text_plain">%d connections failed in the last minute. Tap to switch nodes.</string>
+    <string name="fork_node_traffic">Traffic by node</string>
+    <string name="fork_node_traffic_today">Today</string>
+    <string name="fork_node_traffic_month">This month</string>
+    <string name="fork_node_traffic_empty">No traffic through a node yet.</string>
+    <string name="fork_node_traffic_all">Show all %d</string>
+    <string name="fork_node_traffic_less">Show fewer</string>
+    <string name="fork_node_traffic_note">Counts what apps sent and received. A node also carries its protocol overhead, so the VPS panel shows a little more.</string>
 </resources>
