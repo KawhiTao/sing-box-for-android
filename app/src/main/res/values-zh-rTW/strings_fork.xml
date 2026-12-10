@@ -34,4 +34,5 @@
     <string name="fork_log_destination">目標</string>
     <string name="fork_log_outbound">節點</string>
     <string name="fork_log_duration">耗時</string>
+    <string name="fork_node_failures">最近 %2$d 分鐘失敗 %1$d 次</string>
 </resources>
