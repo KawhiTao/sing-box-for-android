@@ -255,10 +255,18 @@ fun AppSettingsScreen(
         UpdateTrackDialog(
             currentTrack = currentTrack,
             onTrackSelected = { track ->
+                val trackChanged = track != currentTrack
                 currentTrack = track
                 UpdateState.clear()
-                scope.launch(Dispatchers.IO) {
-                    Settings.updateTrack = track
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        Settings.updateTrack = track
+                    }
+                    // fork: look for an update on the new track right away
+                    if (trackChanged && !UpdateState.isChecking.value) {
+                        val message = io.nekohasekai.sfa.fork.UpdateCheck.run(context)
+                        if (message == null) showUpdateAvailableDialog = true else showErrorDialog = message
+                    }
                 }
                 showTrackDialog = false
             },
