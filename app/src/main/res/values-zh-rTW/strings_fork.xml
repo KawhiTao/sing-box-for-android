@@ -46,4 +46,11 @@
     <string name="fork_node_alert_title">%s 連續失敗</string>
     <string name="fork_node_alert_text">最近 1 分鐘有 %1$d 次連線失敗：%2$s。點此切換節點</string>
     <string name="fork_node_alert_text_plain">最近 1 分鐘有 %d 次連線失敗。點此切換節點</string>
+    <string name="fork_node_traffic">節點流量</string>
+    <string name="fork_node_traffic_today">今天</string>
+    <string name="fork_node_traffic_month">本月</string>
+    <string name="fork_node_traffic_empty">還沒有經過節點的流量。</string>
+    <string name="fork_node_traffic_all">顯示全部 %d 個</string>
+    <string name="fork_node_traffic_less">收起</string>
+    <string name="fork_node_traffic_note">統計的是應用程式收發的流量，不含代理協定開銷，VPS 面板上的數字會略高。</string>
 </resources>
