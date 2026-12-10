@@ -46,4 +46,11 @@
     <string name="fork_node_alert_title">%s: сбой за сбоем</string>
     <string name="fork_node_alert_text">Не удалось открыть соединений за последнюю минуту: %1$d (%2$s). Нажмите, чтобы сменить узел.</string>
     <string name="fork_node_alert_text_plain">Не удалось открыть соединений за последнюю минуту: %d. Нажмите, чтобы сменить узел.</string>
+    <string name="fork_node_traffic">Трафик по узлам</string>
+    <string name="fork_node_traffic_today">Сегодня</string>
+    <string name="fork_node_traffic_month">В этом месяце</string>
+    <string name="fork_node_traffic_empty">Через узлы ещё не было трафика.</string>
+    <string name="fork_node_traffic_all">Показать все (%d)</string>
+    <string name="fork_node_traffic_less">Свернуть</string>
+    <string name="fork_node_traffic_note">Учитывается трафик приложений. Узел передаёт ещё и служебные данные протокола, поэтому в панели VPS цифры немного больше.</string>
 </resources>
