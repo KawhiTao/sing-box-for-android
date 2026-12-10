@@ -1,5 +1,6 @@
 package io.nekohasekai.sfa.fork
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -30,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,16 +72,26 @@ class NodePickerActivity :
     private var switching by mutableStateOf<Pair<String, String>?>(null)
     private lateinit var commandClient: CommandClient
 
+    /** The group to show, from the intent that opened the picker. */
+    private var requestedGroup by mutableStateOf<String?>(null)
+
+    companion object {
+        /** Intent extra: the tag of the group to show first. */
+        const val EXTRA_GROUP = "io.nekohasekai.sfa.fork.GROUP"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // draw the dim behind the status bar too
         enableEdgeToEdge()
         commandClient = CommandClient(lifecycleScope, CommandClient.ConnectionType.Groups, this, localOnly = true)
         commandClient.connect()
+        requestedGroup = intent.getStringExtra(EXTRA_GROUP)
         setContent {
             Theme {
                 Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))
                 NodePickerDialog(
+                    requestedGroup = requestedGroup,
                     groups = groups,
                     error = error,
                     testing = testing,
@@ -90,6 +102,13 @@ class NodePickerActivity :
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // The picker is single-task: an alert about another group reaches the open one.
+        setIntent(intent)
+        intent.getStringExtra(EXTRA_GROUP)?.let { requestedGroup = it }
     }
 
     override fun onDestroy() {
@@ -149,6 +168,7 @@ class NodePickerActivity :
 
 @Composable
 private fun NodePickerDialog(
+    requestedGroup: String?,
     groups: List<Group>?,
     error: String?,
     testing: Boolean,
@@ -158,7 +178,10 @@ private fun NodePickerDialog(
     onDismiss: () -> Unit,
 ) {
     val selectable = groups.orEmpty().filter { it.selectable }
-    var currentTag by rememberSaveable { mutableStateOf<String?>(null) }
+    var currentTag by rememberSaveable { mutableStateOf(requestedGroup) }
+    LaunchedEffect(requestedGroup) {
+        if (requestedGroup != null) currentTag = requestedGroup
+    }
     val current = selectable.firstOrNull { it.tag == currentTag } ?: selectable.firstOrNull()
     DisposableEffect(Unit) {
         NodeFailures.acquire()
