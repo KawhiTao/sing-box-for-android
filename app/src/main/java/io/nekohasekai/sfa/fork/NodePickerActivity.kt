@@ -29,6 +29,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -158,6 +160,11 @@ private fun NodePickerDialog(
     val selectable = groups.orEmpty().filter { it.selectable }
     var currentTag by rememberSaveable { mutableStateOf<String?>(null) }
     val current = selectable.firstOrNull { it.tag == currentTag } ?: selectable.firstOrNull()
+    DisposableEffect(Unit) {
+        NodeFailures.acquire()
+        onDispose { NodeFailures.release() }
+    }
+    val failures by NodeFailures.counts.collectAsState()
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(28.dp),
@@ -226,6 +233,7 @@ private fun NodePickerDialog(
                                         item.tag == current.selected
                                     },
                                     nested = groups.orEmpty().firstOrNull { it.tag == item.tag }?.selected,
+                                    failures = failures[item.tag] ?: 0,
                                     onClick = { onSelect(current.tag, item.tag) },
                                 )
                             }
@@ -256,7 +264,7 @@ private fun NodePickerDialog(
 }
 
 @Composable
-private fun NodeRow(item: GroupItem, selected: Boolean, nested: String?, onClick: () -> Unit) {
+private fun NodeRow(item: GroupItem, selected: Boolean, nested: String?, failures: Int, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -279,6 +287,14 @@ private fun NodeRow(item: GroupItem, selected: Boolean, nested: String?, onClick
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (failures > 0) {
+                Text(
+                    text = stringResource(R.string.fork_node_failures, failures, NodeFailures.WINDOW_MINUTES),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 1,
+                )
+            }
         }
         if (item.urlTestDelay > 0) {
             Text(

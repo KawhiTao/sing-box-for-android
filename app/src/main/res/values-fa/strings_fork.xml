@@ -34,4 +34,5 @@
     <string name="fork_log_destination">مقصد</string>
     <string name="fork_log_outbound">سرور</string>
     <string name="fork_log_duration">مدت</string>
+    <string name="fork_node_failures">%1$d خطا در %2$d دقیقهٔ اخیر</string>
 </resources>
