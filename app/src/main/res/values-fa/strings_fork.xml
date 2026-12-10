@@ -11,4 +11,27 @@
     <string name="fork_update_channel">به‌روزرسانی‌ها</string>
     <string name="fork_update_ready">به‌روزرسانی %1$s دانلود شد</string>
     <string name="fork_update_tap_to_install">برای نصب ضربه بزنید</string>
+    <string name="fork_log_no_network_title">موقتاً شبکه‌ای در دسترس نیست</string>
+    <string name="fork_log_no_network_body">اندروید گزارش داد شبکهٔ قابل‌استفاده‌ای وجود ندارد؛ معمولاً هنگام جابه‌جایی بین Wi-Fi و دادهٔ همراه یا ضعیف شدن سیگنال. sing-box منتظر می‌ماند تا شبکه برگردد و خودش ادامه می‌دهد؛ خطاهای اطراف این خط هم از همین لحظه است. اگر فقط هنگام تغییر شبکه رخ می‌دهد، کاری لازم نیست.</string>
+    <string name="fork_log_dns_title">خطای DNS</string>
+    <string name="fork_log_dns_body">پرس‌وجوی DNS پاسخ قابل‌استفاده‌ای نگرفت. اگر درست بعد از تغییر شبکه است، علتش همان قطعی کوتاه است. اگر مدام تکرار می‌شود، ممکن است سرور DNS پیکربندی مسدود یا در دسترس نباشد: بخش dns را بررسی کنید یا سرور دیگری را امتحان کنید.</string>
+    <string name="fork_log_certificate_title">بررسی گواهی TLS ناموفق بود</string>
+    <string name="fork_log_certificate_body">گواهی سرور تأیید نشد: ممکن است منقضی شده باشد یا با دامنه نخواند، یا ساعت گوشی اشتباه باشد. گواهی سرور و server_name در تنظیمات tls خروجی را بررسی کنید و از درست بودن ساعت گوشی مطمئن شوید.</string>
+    <string name="fork_log_deadline_title">زمان انتظار تمام شد</string>
+    <string name="fork_log_deadline_body">پاسخی به‌موقع نرسید (دست‌دهی با سرور حداکثر 15 ثانیه منتظر می‌ماند). معمولاً TCP وصل شده اما دست‌دهی TLS/Reality بی‌پاسخ مانده است. یک مورد گاه‌به‌گاه معمولاً نوسان شبکه است. اگر یک سرور زیاد این خطا را دارد، آن سرور یا مسیرش ناپایدار است: سرور دیگری را امتحان کنید.</string>
+    <string name="fork_log_timeout_title">مهلت اتصال تمام شد</string>
+    <string name="fork_log_timeout_body">طرف مقابل به‌موقع پاسخ نداد (برقراری اتصال حداکثر 5 ثانیه منتظر می‌ماند). ممکن است سرور از کار افتاده، درگاه مسدود یا شبکه بسیار ضعیف باشد. اگر یک سرور مدام این خطا را دارد، آن را بررسی کنید.</string>
+    <string name="fork_log_refused_title">اتصال رد شد</string>
+    <string name="fork_log_refused_body">سرور پاسخ داد، اما روی آن درگاه سرویسی گوش نمی‌دهد. شاید سرویس پروکسی روی سرور متوقف شده یا درگاه در پیکربندی اشتباه است.</string>
+    <string name="fork_log_reset_title">اتصال بازنشانی شد</string>
+    <string name="fork_log_reset_body">اتصال در میانهٔ راه قطع شد. اغلب دیوار آتش یا شبکهٔ میان راه دخالت می‌کند؛ ممکن است سرور هم راه‌اندازی مجدد شده یا کلاینت را رد کرده باشد. گاه‌به‌گاه عادی است. اگر برای یک سرور زیاد است، احتمالاً در آن اختلال ایجاد می‌شود.</string>
+    <string name="fork_log_unreachable_title">مسیری وجود ندارد</string>
+    <string name="fork_log_unreachable_body">گوشی راهی به این نشانی ندارد؛ مثلاً نشانی IPv6 است ولی شبکه از IPv6 پشتیبانی نمی‌کند، یا اصلاً شبکه‌ای نیست. اگر مقصد IPv6 است، می‌توانید در راهبرد DNS اولویت را به IPv4 بدهید.</string>
+    <string name="fork_log_eof_title">طرف مقابل اتصال را بست</string>
+    <string name="fork_log_eof_body">طرف مقابل پیش از پایان تبادل، اتصال را بست. برای سرور پروکسی این اغلب یعنی دست‌دهی رد شده است: بررسی کنید UUID، گذرواژه یا تنظیمات Reality با سرور یکی باشد. گاه‌به‌گاه عادی است.</string>
+    <string name="fork_log_canceled_title">درخواست لغو شد</string>
+    <string name="fork_log_canceled_body">اتصال پیش از تمام شدن رها شد؛ معمولاً برنامه‌ای که آن را خواسته بود منصرف شد یا بسته شد، یا پیکربندی دوباره بارگذاری شد. این عادی است و کاری لازم نیست.</string>
+    <string name="fork_log_destination">مقصد</string>
+    <string name="fork_log_outbound">سرور</string>
+    <string name="fork_log_duration">مدت</string>
 </resources>

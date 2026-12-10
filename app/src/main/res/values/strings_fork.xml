@@ -11,4 +11,27 @@
     <string name="fork_update_channel">Updates</string>
     <string name="fork_update_ready">Update %1$s is ready</string>
     <string name="fork_update_tap_to_install">Tap to install</string>
+    <string name="fork_log_no_network_title">No network for a moment</string>
+    <string name="fork_log_no_network_body">Android reported no usable network, usually while switching between Wi-Fi and mobile data or when the signal drops. sing-box waits until a network is back and then carries on by itself; the errors around this line come from the same moment. Nothing to fix if it only happens when the network changes.</string>
+    <string name="fork_log_dns_title">Domain lookup failed</string>
+    <string name="fork_log_dns_body">A DNS query got no usable answer. Right after a network change, it is the same short outage. If it keeps happening, the DNS server in your configuration may be blocked or unreachable: check the dns section, or try another server.</string>
+    <string name="fork_log_certificate_title">TLS certificate check failed</string>
+    <string name="fork_log_certificate_body">The server\'s certificate could not be verified: it may have expired or not match the domain, or the phone\'s clock may be wrong. Check the server\'s certificate and the server_name in the outbound\'s tls settings, and make sure the phone\'s time is correct.</string>
+    <string name="fork_log_deadline_title">Timed out waiting</string>
+    <string name="fork_log_deadline_body">No reply came in time (a handshake with a node waits up to 15 seconds). Usually TCP connected, but the TLS/Reality handshake got no answer. An occasional one is a network hiccup. If one node shows it often, that node or its route is unstable: try another node.</string>
+    <string name="fork_log_timeout_title">Connection timed out</string>
+    <string name="fork_log_timeout_body">The other side did not answer in time (opening a connection waits up to 5 seconds). The node may be down, its port blocked, or the network very poor. If one node keeps showing it, check that node.</string>
+    <string name="fork_log_refused_title">Connection refused</string>
+    <string name="fork_log_refused_body">The server answered, but nothing is listening on that port. The proxy service on the node may have stopped, or the port in the configuration is wrong.</string>
+    <string name="fork_log_reset_title">Connection reset</string>
+    <string name="fork_log_reset_body">The connection was cut off midway. Often a firewall or the network along the way interferes; the server may also have restarted or rejected the client. An occasional one is normal. If one node shows it often, it is probably being interfered with.</string>
+    <string name="fork_log_unreachable_title">No route</string>
+    <string name="fork_log_unreachable_body">The phone has no path to that address, for example an IPv6 address on a network without IPv6, or no network at all. If the destination is IPv6, consider preferring IPv4 in the DNS strategy.</string>
+    <string name="fork_log_eof_title">Closed by the other side</string>
+    <string name="fork_log_eof_body">The other side closed the connection before the exchange finished. With a proxy node this often means the handshake was rejected: check that the UUID, password or Reality settings match the server. An occasional one is normal.</string>
+    <string name="fork_log_canceled_title">Request canceled</string>
+    <string name="fork_log_canceled_body">The connection was dropped before it finished, usually because the app that asked for it gave up or closed, or because the configuration was reloaded. This is normal and needs no action.</string>
+    <string name="fork_log_destination">Destination</string>
+    <string name="fork_log_outbound">Node</string>
+    <string name="fork_log_duration">Took</string>
 </resources>
