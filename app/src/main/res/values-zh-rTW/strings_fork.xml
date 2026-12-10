@@ -11,4 +11,27 @@
     <string name="fork_update_channel">更新</string>
     <string name="fork_update_ready">更新 %1$s 已下載</string>
     <string name="fork_update_tap_to_install">輕觸以安裝</string>
+    <string name="fork_log_no_network_title">手機暫時沒有網路</string>
+    <string name="fork_log_no_network_body">系統回報目前沒有可用的網路，通常發生在 Wi-Fi 和行動數據切換、或訊號變差的時候。sing-box 會等網路恢復後自動繼續，這條附近的其他錯誤也是同一時刻造成的。只在切換網路時出現就不用處理。</string>
+    <string name="fork_log_dns_title">網域解析失敗</string>
+    <string name="fork_log_dns_body">DNS 查詢沒有拿到可用的結果。如果緊接在網路切換之後，是同一次短暫斷網造成的。如果一直出現，可能是設定裡的 DNS 伺服器被封鎖或連不上：檢查設定的 dns 部分，或換一個 DNS 伺服器。</string>
+    <string name="fork_log_certificate_title">TLS 憑證驗證失敗</string>
+    <string name="fork_log_certificate_body">對方的憑證沒能通過驗證：可能已過期、和網域不符，或者手機時間不對。檢查伺服器憑證和出站 tls 裡的 server_name，並確認手機時間準確。</string>
+    <string name="fork_log_deadline_title">等待逾時</string>
+    <string name="fork_log_deadline_body">在時間上限內沒有等到對方回應（和節點交握最多等 15 秒）。通常是 TCP 連上了，但 TLS/Reality 交握沒有回音。偶爾一條多半是線路抖動；同一個節點經常出現，表示這個節點或線路不穩，換個節點試試。</string>
+    <string name="fork_log_timeout_title">連線逾時</string>
+    <string name="fork_log_timeout_body">對方沒有及時回應（建立連線最多等 5 秒）。可能是節點當機、連接埠被封，或網路很差。某個節點一直出現的話，檢查一下這個節點。</string>
+    <string name="fork_log_refused_title">連線被拒絕</string>
+    <string name="fork_log_refused_body">對方有回應，但那個連接埠上沒有服務在監聽。可能是節點上的代理服務停了，或者設定裡的連接埠寫錯了。</string>
+    <string name="fork_log_reset_title">連線被重設</string>
+    <string name="fork_log_reset_body">連線在中途被切斷。常見原因是沿途的防火牆或網路干擾，也可能是伺服器重新啟動或拒絕了這個用戶端。偶爾出現屬正常；某個節點頻繁出現，表示它可能被干擾了。</string>
+    <string name="fork_log_unreachable_title">沒有可用的路徑</string>
+    <string name="fork_log_unreachable_body">手機沒有通往這個位址的路，例如目前網路不支援 IPv6 卻要連 IPv6 位址，或者根本沒有網路。如果目標是 IPv6，可以考慮在 DNS 策略裡優先 IPv4。</string>
+    <string name="fork_log_eof_title">對方提前中斷</string>
+    <string name="fork_log_eof_body">對方在交換完成前關閉了連線。如果是代理節點，常見原因是交握被拒：檢查 UUID、密碼或 Reality 參數是否和伺服器端一致。偶爾一條屬於正常。</string>
+    <string name="fork_log_canceled_title">請求已取消</string>
+    <string name="fork_log_canceled_body">連線還沒完成就被放棄了，通常是發起請求的應用程式放棄或關閉了，或者設定被重新載入。這是正常現象，不用處理。</string>
+    <string name="fork_log_destination">目標</string>
+    <string name="fork_log_outbound">節點</string>
+    <string name="fork_log_duration">耗時</string>
 </resources>
