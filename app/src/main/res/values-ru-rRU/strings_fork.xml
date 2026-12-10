@@ -34,4 +34,5 @@
     <string name="fork_log_destination">Назначение</string>
     <string name="fork_log_outbound">Узел</string>
     <string name="fork_log_duration">Время</string>
+    <string name="fork_node_failures">Сбоев за последние %2$d мин: %1$d</string>
 </resources>
