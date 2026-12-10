@@ -35,4 +35,11 @@
     <string name="fork_log_outbound">سرور</string>
     <string name="fork_log_duration">مدت</string>
     <string name="fork_node_failures">%1$d خطا در %2$d دقیقهٔ اخیر</string>
+    <string name="fork_exit_ip">IP خروجی</string>
+    <string name="fork_exit_ip_refresh">بررسی دوباره</string>
+    <string name="fork_exit_ip_checking">در حال بررسی…</string>
+    <string name="fork_exit_ip_timeout">زمان تمام شد. ممکن است گره از کار افتاده باشد.</string>
+    <string name="fork_exit_ip_cut_off">اتصال قطع شد. ممکن است گره از کار افتاده باشد.</string>
+    <string name="fork_exit_ip_dns">نشانی سرویس بررسی پیدا نشد. ممکن است DNS کار نکند.</string>
+    <string name="fork_exit_ip_failed">بررسی ناموفق بود: %s</string>
 </resources>
