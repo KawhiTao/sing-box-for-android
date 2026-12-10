@@ -35,4 +35,11 @@
     <string name="fork_log_outbound">Node</string>
     <string name="fork_log_duration">Took</string>
     <string name="fork_node_failures">%1$d failed in the last %2$d min</string>
+    <string name="fork_exit_ip">Exit IP</string>
+    <string name="fork_exit_ip_refresh">Check again</string>
+    <string name="fork_exit_ip_checking">Checking…</string>
+    <string name="fork_exit_ip_timeout">Timed out. The node may be down.</string>
+    <string name="fork_exit_ip_cut_off">The connection was cut off. The node may be down.</string>
+    <string name="fork_exit_ip_dns">Could not look up the address of the check service. DNS may not be working.</string>
+    <string name="fork_exit_ip_failed">Check failed: %s</string>
 </resources>
