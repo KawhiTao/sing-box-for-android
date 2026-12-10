@@ -13,20 +13,28 @@
 ## 自动更新怎么运作
 
 ```
-官方发布新版 sing-box（含 alpha/beta）
+官方发布新版 sing-box（正式版和 alpha/beta 通常同时发）
   → 本仓库 Actions 每 3 小时检查一次
-  → 把 fork 补丁重新叠到官方该版本的提交上（fork 分支）
+  → 同一套 fork 补丁分别叠到两个官方版本上：
+       稳定版：最新正式版（fork 分支）
+       Beta 版：最新预发布版，比正式版新时才出（fork-beta 分支）
   → 编译内核 libbox + APK，用本仓库的签名密钥签名
-  → 发布到 Releases（tag = v<官方版本号>）
-  → 手机上的 App「检查更新」发现新版 → 应用内下载安装
+  → 发布到 Releases（tag = v<官方版本号>，Beta 版标为 Pre-release）
+  → 手机上的 App「检查更新」按「更新通道」找新版 → 应用内下载安装
 ```
+
+App 里 设置 → 应用 →「更新通道」：
+- **稳定版**：只装正式版（Releases 里的 Latest）。
+- **Beta 版**：正式版和 Beta 版里取版本号最高的那个。
+- 从 Beta 切回稳定版不会降级：要等正式版的 versionCode 超过手上的 Beta 才会提示更新（安卓不允许覆盖安装旧版本）。
 
 ## 分支
 
 | 分支 | 内容 |
 | --- | --- |
 | `ci`（默认分支） | 只有这份 README 和 `.github/`（工作流、脚本、内核补丁） |
-| `fork` | 官方发版提交 + fork 补丁，APK 从这里编译。CI 会 rebase 并强推它 |
+| `fork` | 官方正式版提交 + fork 补丁，稳定版从这里编译。CI 会 rebase 并强推它 |
+| `fork-beta` | CI 每次运行时把 `fork` 的补丁叠到官方最新预发布版上生成的，Beta 版从这里编译。**不要手动改**，下次运行会被覆盖 |
 | `dev` | 创建 fork 时官方 `dev` 的原样副本，没用到，可删 |
 
 不要点 GitHub 页面上的 **Sync fork**：官方 `dev` 分支常有未发布的提交，而且会被官方强推。
@@ -35,9 +43,11 @@
 
 1. 在 `fork` 分支上加提交（不要改 `version.properties`，CI 靠它找官方基线）
 2. 推送到 `fork`
-3. Actions → Release → Run workflow（或等最多 3 小时）
+3. Actions → Release → Run workflow（或等最多 3 小时）。稳定版和 Beta 版会各出一个新包
 
-同一个官方版本的重新构建会发成 `v1.15.0-alpha.16-r1`、`-r2`……，versionCode = 官方 versionCode × 100 + 修订号，所以 App 能识别为新版。
+同一个官方版本的重新构建会发成 `v1.14.8-r1`、`-r2`……，versionCode = 官方 versionCode × 100 + 修订号，所以 App 能识别为新版。
+
+补丁叠到预发布版上有冲突时，只有 Beta 版不出包，稳定版照常发布，这次运行会标红并列出冲突文件。
 
 只改了 `ci` 分支（比如内核补丁）而 `fork` 没变时，Run workflow 要勾选 **force**，否则会判定为已发布、不构建。
 
@@ -76,7 +86,7 @@ Secrets（Settings → Secrets and variables → Actions）：
 
 **密钥库丢了就无法覆盖更新**，只能卸载重装。务必在别处备份。
 
-Variables（可选）：`SFA_CHANNEL` = `beta`（默认，跟随包括 alpha/beta 在内的最新版）或 `stable`（只跟正式版）。
+Variables（可选）：`SFA_CHANNEL` = `both`（默认，稳定版和 Beta 版都出）或 `stable`（只出稳定版）。手动运行时可以选只检查其中一个通道。
 
 GitHub 会在仓库 60 天没有活动后停用定时任务，届时在 Actions 页面重新启用即可。
 

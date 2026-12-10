@@ -1,8 +1,9 @@
 name: Release
 
-# Builds sing-box for Android from the "fork" branch and publishes it as a GitHub release.
-# Every few hours it checks for a new official sing-box release; when there is one, it moves the
-# fork patches onto that version, builds the APK and publishes it, so the app can update itself.
+# Builds sing-box for Android from the "fork" branch and publishes it as GitHub releases.
+# Every few hours it checks for new official sing-box releases and builds the fork patches for two
+# channels: stable (the newest release) and beta (the newest pre-release, while it is newer).
+# Beta builds are published as pre-releases. The app's Update Track setting picks the channel.
 
 on:
   schedule:
@@ -10,9 +11,14 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: "Publish a new build even if the fork branch has not changed"
+        description: "Publish new builds even if the code has not changed"
         type: boolean
         default: false
+      channels:
+        description: "Channels to check"
+        type: choice
+        options: [both, stable, beta]
+        default: both
 
 permissions:
   contents: write
@@ -23,23 +29,16 @@ concurrency:
 
 env:
   CODE_BRANCH: fork
+  BETA_BRANCH: fork-beta
 
 jobs:
   plan:
     name: Check for updates
     runs-on: ubuntu-latest
     outputs:
-      build: ${{ steps.plan.outputs.build }}
-      version: ${{ steps.plan.outputs.version }}
-      version_name: ${{ steps.plan.outputs.version_name }}
-      version_code: ${{ steps.plan.outputs.version_code }}
-      revision: ${{ steps.plan.outputs.revision }}
-      tag: ${{ steps.plan.outputs.tag }}
-      commit: ${{ steps.plan.outputs.commit }}
-      base: ${{ steps.plan.outputs.base }}
-      core_tag: ${{ steps.plan.outputs.core_tag }}
-      go_version: ${{ steps.plan.outputs.go_version }}
-      prerelease: ${{ steps.plan.outputs.prerelease }}
+      builds: ${{ steps.plan.outputs.builds }}
+      any: ${{ steps.plan.outputs.any }}
+      problems: ${{ steps.plan.outputs.problems }}
     steps:
       - name: Check signing secrets
         env:
@@ -68,6 +67,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CODE_DIR: code
           SFA_CHANNEL: ${{ vars.SFA_CHANNEL }}
+          CHANNELS: ${{ inputs.channels || 'both' }}
           FORCE: ${{ inputs.force || false }}
         run: |
           git -C code config user.name "github-actions[bot]"
@@ -75,19 +75,21 @@ jobs:
           python3 .github/scripts/plan.py
 
   libbox:
-    name: Build libbox (${{ matrix.arch }})
+    name: Build libbox (${{ matrix.build.channel }}, ${{ matrix.arch }})
     needs: plan
-    if: needs.plan.outputs.build == 'true'
+    if: needs.plan.outputs.any == 'true'
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
+        build: ${{ fromJSON(needs.plan.outputs.builds) }}
         arch: ["386", amd64, arm, arm64]
     steps:
-      - name: Checkout sing-box ${{ needs.plan.outputs.core_tag }}
+      - name: Checkout sing-box ${{ matrix.build.core_tag }}
         uses: actions/checkout@v5
         with:
           repository: SagerNet/sing-box
-          ref: ${{ needs.plan.outputs.core_tag }}
+          ref: ${{ matrix.build.core_tag }}
       - name: Checkout core patches
         uses: actions/checkout@v5
         with:
@@ -102,14 +104,14 @@ jobs:
               git apply "$patch"
               echo "applied $(basename "$patch")"
             else
-              echo "::warning::Core patch $(basename "$patch") does not apply to ${{ needs.plan.outputs.core_tag }}, skipped"
+              echo "::warning::Core patch $(basename "$patch") does not apply to ${{ matrix.build.core_tag }}, skipped"
             fi
           done
           rm -rf fork-ci
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: ${{ needs.plan.outputs.go_version }}
+          go-version: ${{ matrix.build.go_version }}
       - name: Setup Android NDK
         id: setup-ndk
         uses: nttld/setup-ndk@v1
@@ -132,32 +134,38 @@ jobs:
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
-          name: libbox-${{ matrix.arch }}
+          name: libbox-${{ matrix.build.channel }}-${{ matrix.arch }}
           path: dist
           compression-level: 0
           retention-days: 3
 
   apk:
-    name: Build and publish ${{ needs.plan.outputs.tag }}
+    name: Build and publish ${{ matrix.build.tag }}
     needs: [plan, libbox]
+    # Runs even when the other channel's libbox failed, so one channel never blocks the other.
+    if: ${{ !cancelled() && needs.plan.outputs.any == 'true' }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        build: ${{ fromJSON(needs.plan.outputs.builds) }}
     steps:
-      - name: Checkout fork ${{ needs.plan.outputs.commit }}
+      - name: Checkout fork ${{ matrix.build.commit }}
         uses: actions/checkout@v5
         with:
-          ref: ${{ needs.plan.outputs.commit }}
+          ref: ${{ matrix.build.commit }}
           path: code
           fetch-depth: 0
-      - name: Checkout sing-box ${{ needs.plan.outputs.core_tag }}
+      - name: Checkout sing-box ${{ matrix.build.core_tag }}
         uses: actions/checkout@v5
         with:
           repository: SagerNet/sing-box
-          ref: ${{ needs.plan.outputs.core_tag }}
+          ref: ${{ matrix.build.core_tag }}
           path: core
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: ${{ needs.plan.outputs.go_version }}
+          go-version: ${{ matrix.build.go_version }}
           cache-dependency-path: core/go.sum
       - name: Setup Android NDK
         id: setup-ndk
@@ -174,11 +182,16 @@ jobs:
       - name: Download libbox
         uses: actions/download-artifact@v4
         with:
-          pattern: libbox-*
+          pattern: libbox-${{ matrix.build.channel }}-*
           path: libbox-inputs
           merge-multiple: true
       - name: Merge libbox
         run: |
+          count=$(ls libbox-inputs/*/libbox.aar 2>/dev/null | wc -l)
+          if [ "$count" -ne 4 ]; then
+            echo "::error::Expected libbox for 4 architectures, got $count"
+            exit 1
+          fi
           mkdir -p code/app/libs
           cd core
           go run ./cmd/internal/merge_aar -output ../code/app/libs/libbox.aar ../libbox-inputs/*/libbox.aar
@@ -200,13 +213,13 @@ jobs:
         working-directory: code
         env:
           ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
-          FORK_REVISION: ${{ needs.plan.outputs.revision }}
+          FORK_REVISION: ${{ matrix.build.revision }}
           UPDATE_REPOSITORY: ${{ github.repository }}
         run: ./gradlew --no-daemon :app:assembleOtherRelease
       - name: Collect
         env:
-          VERSION_CODE: ${{ needs.plan.outputs.version_code }}
-          VERSION_NAME: ${{ needs.plan.outputs.version_name }}
+          VERSION_CODE: ${{ matrix.build.version_code }}
+          VERSION_NAME: ${{ matrix.build.version_name }}
         run: |
           rm -f code/app/release.keystore code/local.properties
           mkdir dist
@@ -219,9 +232,9 @@ jobs:
       - name: Write release notes
         env:
           GH_TOKEN: ${{ github.token }}
-          CORE_TAG: ${{ needs.plan.outputs.core_tag }}
-          BASE: ${{ needs.plan.outputs.base }}
-          COMMIT: ${{ needs.plan.outputs.commit }}
+          CORE_TAG: ${{ matrix.build.core_tag }}
+          BASE: ${{ matrix.build.base }}
+          COMMIT: ${{ matrix.build.commit }}
         run: |
           {
             gh release view "$CORE_TAG" --repo SagerNet/sing-box --json body --jq .body || true
@@ -238,9 +251,9 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.plan.outputs.tag }}
-          COMMIT: ${{ needs.plan.outputs.commit }}
-          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+          TAG: ${{ matrix.build.tag }}
+          COMMIT: ${{ matrix.build.commit }}
+          PRERELEASE: ${{ matrix.build.prerelease }}
         run: |
           if [ "$PRERELEASE" = "true" ]; then FLAGS="--prerelease --latest=false"; else FLAGS="--latest"; fi
           gh release create "$TAG" dist/* \
@@ -249,3 +262,16 @@ jobs:
             --title "$TAG" \
             --notes-file notes.md \
             $FLAGS
+
+  report:
+    name: Report problems
+    needs: [plan, apk]
+    if: ${{ always() && needs.plan.outputs.problems != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail with the problems the plan found
+        env:
+          PROBLEMS: ${{ needs.plan.outputs.problems }}
+        run: |
+          echo "::error::$PROBLEMS"
+          exit 1
