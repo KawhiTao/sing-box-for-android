@@ -34,4 +34,5 @@
     <string name="fork_log_destination">Destination</string>
     <string name="fork_log_outbound">Node</string>
     <string name="fork_log_duration">Took</string>
+    <string name="fork_node_failures">%1$d failed in the last %2$d min</string>
 </resources>

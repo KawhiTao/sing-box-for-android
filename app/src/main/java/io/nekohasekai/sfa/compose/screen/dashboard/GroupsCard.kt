@@ -106,6 +106,12 @@ fun GroupsCard(
     val snackbarHostState = remember { SnackbarHostState() }
     val uiState by actualViewModel.uiState.collectAsState()
 
+    // fork: count recent connection failures per node while the groups are on screen
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        io.nekohasekai.sfa.fork.NodeFailures.acquire()
+        onDispose { io.nekohasekai.sfa.fork.NodeFailures.release() }
+    }
+
     if (showTopBar) {
         val allCollapsed = uiState.expandedGroups.isEmpty()
         OverrideTopBar {
@@ -555,6 +561,7 @@ private fun ProxyChip(
 ) {
     var showContextMenu by remember { mutableStateOf(false) }
     val chipShape = RoundedCornerShape(12.dp)
+    val failures = io.nekohasekai.sfa.fork.NodeFailures.counts.collectAsState().value[item.tag] ?: 0
     Box(modifier = modifier) {
         Surface(
             modifier =
@@ -608,6 +615,15 @@ private fun ProxyChip(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
+                    // fork: connections that failed to open through this node in the last 10 minutes
+                    if (failures > 0) {
+                        Text(
+                            text = "✕$failures",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                     if (item.urlTestDelay > 0) {
                         Text(
                             text = "${item.urlTestDelay}ms",
