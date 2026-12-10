@@ -20,6 +20,9 @@ import kotlinx.coroutines.launch
 /**
  * A quick settings tile that shows the node in use and opens [NodePickerActivity].
  * It follows the service only while the quick settings panel shows it.
+ *
+ * The node is the tile's label, not its subtitle: some vendor panels, such as vivo's
+ * OriginOS, show only the label.
  */
 @RequiresApi(24)
 class NodeTileService :
@@ -30,10 +33,11 @@ class NodeTileService :
     private val connection = ServiceConnection(this, this)
     private val groupsClient = CommandClient(scope, CommandClient.ConnectionType.Groups, this, localOnly = true)
 
-    // Touched only on the main thread.
+    // Touched only on the main thread. Start from the last known state, so the panel
+    // does not show a stale label while the service reports back.
     private var listening = false
-    private var status = Status.Stopped
-    private var node: String? = null
+    private var status = lastStatus
+    private var node: String? = lastNode
     private var groupsConnected = false
 
     override fun onStartListening() {
@@ -59,6 +63,7 @@ class NodeTileService :
         scope.launch {
             this@NodeTileService.status = status
             if (status != Status.Started) node = null
+            remember()
             syncGroups()
             render()
         }
@@ -68,6 +73,7 @@ class NodeTileService :
         val current = NotificationNode.currentNode(newGroups)
         scope.launch {
             node = current
+            remember()
             render()
         }
     }
@@ -90,13 +96,23 @@ class NodeTileService :
         }
     }
 
+    private fun remember() {
+        lastStatus = status
+        lastNode = node
+    }
+
     private fun render() {
         val tile = qsTile ?: return
         val started = status == Status.Started
+        val node = node.takeIf { started }
         tile.state = if (started) Tile.STATE_ACTIVE else Tile.STATE_UNAVAILABLE
-        tile.label = getString(R.string.fork_switch_node)
+        tile.label = node ?: getString(R.string.fork_switch_node)
         if (Build.VERSION.SDK_INT >= 29) {
-            tile.subtitle = if (started) node else getString(R.string.service_not_started)
+            tile.subtitle = when {
+                !started -> getString(R.string.service_not_started)
+                node != null -> getString(R.string.fork_switch_node)
+                else -> null
+            }
         }
         tile.updateTile()
     }
@@ -127,5 +143,13 @@ class NodeTileService :
             @Suppress("DEPRECATION")
             startActivityAndCollapse(intent)
         }
+    }
+
+    private companion object {
+        @Volatile
+        var lastStatus = Status.Stopped
+
+        @Volatile
+        var lastNode: String? = null
     }
 }
