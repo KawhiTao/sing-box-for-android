@@ -42,4 +42,8 @@
     <string name="fork_exit_ip_cut_off">اتصال قطع شد. ممکن است گره از کار افتاده باشد.</string>
     <string name="fork_exit_ip_dns">نشانی سرویس بررسی پیدا نشد. ممکن است DNS کار نکند.</string>
     <string name="fork_exit_ip_failed">بررسی ناموفق بود: %s</string>
+    <string name="fork_node_alert_channel">خرابی گره‌ها</string>
+    <string name="fork_node_alert_title">%s پشت سر هم ناموفق است</string>
+    <string name="fork_node_alert_text">در یک دقیقه گذشته %1$d اتصال ناموفق بود: %2$s. برای تعویض گره ضربه بزنید.</string>
+    <string name="fork_node_alert_text_plain">در یک دقیقه گذشته %d اتصال ناموفق بود. برای تعویض گره ضربه بزنید.</string>
 </resources>
