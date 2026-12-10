@@ -36,7 +36,8 @@ class GitHubUpdateChecker : Closeable {
         request.setURL(
             when (track) {
                 UpdateTrack.STABLE -> "$RELEASES_URL/latest"
-                UpdateTrack.BETA -> "$RELEASES_URL?per_page=3"
+                // fork: stable and beta builds are published side by side, so look further back
+                UpdateTrack.BETA -> "$RELEASES_URL?per_page=10"
             },
         )
         request.setHeader("Accept", "application/vnd.github+json")
