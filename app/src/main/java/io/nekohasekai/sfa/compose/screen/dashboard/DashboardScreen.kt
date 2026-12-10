@@ -275,6 +275,12 @@ fun DashboardScreen(
                     }
                 }
             }
+            // fork: how much traffic each node carried
+            if (!isRemote && serviceRunning) {
+                item(key = "fork_node_traffic") {
+                    io.nekohasekai.sfa.fork.NodeTrafficCard()
+                }
+            }
         }
     }
 }
