@@ -7,12 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +21,7 @@ import io.nekohasekai.sfa.R
 
 @Composable
 fun DebugCard(memory: String, goroutines: String, modifier: Modifier = Modifier) {
-    Card(
+    io.nekohasekai.sfa.fork.ForkCard(
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
@@ -37,18 +33,7 @@ fun DebugCard(memory: String, goroutines: String, modifier: Modifier = Modifier)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.BugReport,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.title_debug),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
+                io.nekohasekai.sfa.fork.ForkCardTitle(Icons.Outlined.BugReport, stringResource(R.string.title_debug))
             }
             Spacer(modifier = Modifier.height(12.dp))
 
