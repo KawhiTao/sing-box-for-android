@@ -156,15 +156,18 @@ fun DashboardSettingsBottomSheet(
                 )
                 TextButton(
                     onClick = {
+                        // fork: with the fork's cards
                         val defaultOrder =
-                            listOfNotNull(
-                                CardGroup.UploadTraffic,
-                                CardGroup.DownloadTraffic,
-                                CardGroup.Debug,
-                                CardGroup.Connections,
-                                CardGroup.SystemProxy,
-                                CardGroup.ClashMode,
-                                CardGroup.Profiles,
+                            io.nekohasekai.sfa.fork.ForkDashboardItems.defaultOrder(
+                                listOfNotNull(
+                                    CardGroup.UploadTraffic,
+                                    CardGroup.DownloadTraffic,
+                                    CardGroup.Debug,
+                                    CardGroup.Connections,
+                                    CardGroup.SystemProxy,
+                                    CardGroup.ClashMode,
+                                    CardGroup.Profiles,
+                                ),
                             )
                         val allCardsEnabled =
                             setOfNotNull(
@@ -175,7 +178,7 @@ fun DashboardSettingsBottomSheet(
                                 CardGroup.Connections,
                                 CardGroup.SystemProxy,
                                 CardGroup.Profiles,
-                            )
+                            ) + io.nekohasekai.sfa.fork.ForkDashboardItems.cards
                         reorderedList = defaultOrder
                         currentVisibleCards = allCardsEnabled
                         onResetOrder()
@@ -388,6 +391,8 @@ fun DashboardItemCard(
                     CardGroup.ClashMode -> Icons.Outlined.Route
                     CardGroup.SystemProxy -> Icons.Outlined.SettingsEthernet
                     CardGroup.Profiles -> Icons.Outlined.Person
+                    // fork: the fork's cards
+                    CardGroup.ExitIp, CardGroup.NodeTraffic -> io.nekohasekai.sfa.fork.ForkDashboardItems.icon(cardGroup)
                 },
                 contentDescription = null,
                 modifier =
@@ -419,6 +424,8 @@ fun DashboardItemCard(
                         CardGroup.ClashMode -> stringResource(R.string.clash_mode)
                         CardGroup.SystemProxy -> stringResource(R.string.system_proxy)
                         CardGroup.Profiles -> stringResource(R.string.title_configuration)
+                        // fork: the fork's cards
+                        CardGroup.ExitIp, CardGroup.NodeTraffic -> io.nekohasekai.sfa.fork.ForkDashboardItems.title(cardGroup)
                     },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Medium,
