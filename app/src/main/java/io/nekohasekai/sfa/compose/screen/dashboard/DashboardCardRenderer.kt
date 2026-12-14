@@ -125,5 +125,10 @@ fun DashboardCardRenderer(
                 onOpenNewProfile = onOpenNewProfile,
             )
         }
+
+        // fork: the fork's cards
+        CardGroup.ExitIp, CardGroup.NodeTraffic -> {
+            io.nekohasekai.sfa.fork.ForkDashboardCard(cardGroup, uiState, commandClient, modifier)
+        }
     }
 }
