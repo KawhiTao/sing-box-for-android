@@ -44,6 +44,10 @@ enum class CardGroup(val pairGroup: CardPairGroup? = null) {
     Connections(CardPairGroup.Statistics),
     SystemProxy,
     Profiles,
+
+    // fork: the fork's cards, see fork/DashboardItems.kt
+    ExitIp,
+    NodeTraffic,
 }
 
 enum class CardPairGroup {
@@ -99,16 +103,19 @@ data class DashboardUiState(
             CardGroup.Connections,
             CardGroup.SystemProxy,
             CardGroup.Profiles,
-        ),
+        ) + io.nekohasekai.sfa.fork.ForkDashboardItems.cards, // fork
     val cardOrder: List<CardGroup> =
-        listOf(
-            CardGroup.UploadTraffic,
-            CardGroup.DownloadTraffic,
-            CardGroup.Debug,
-            CardGroup.Connections,
-            CardGroup.SystemProxy,
-            CardGroup.ClashMode,
-            CardGroup.Profiles,
+        // fork: with the fork's cards
+        io.nekohasekai.sfa.fork.ForkDashboardItems.defaultOrder(
+            listOf(
+                CardGroup.UploadTraffic,
+                CardGroup.DownloadTraffic,
+                CardGroup.Debug,
+                CardGroup.Connections,
+                CardGroup.SystemProxy,
+                CardGroup.ClashMode,
+                CardGroup.Profiles,
+            ),
         ),
     val showCardSettingsDialog: Boolean = false,
 ) {
@@ -712,14 +719,16 @@ class DashboardViewModel :
     }
 
     // Helper functions for serialization
-    private fun getDefaultItemOrder() = listOf(
-        CardGroup.UploadTraffic,
-        CardGroup.DownloadTraffic,
-        CardGroup.Debug,
-        CardGroup.Connections,
-        CardGroup.SystemProxy,
-        CardGroup.ClashMode,
-        CardGroup.Profiles,
+    private fun getDefaultItemOrder() = io.nekohasekai.sfa.fork.ForkDashboardItems.defaultOrder( // fork: with the fork's cards
+        listOf(
+            CardGroup.UploadTraffic,
+            CardGroup.DownloadTraffic,
+            CardGroup.Debug,
+            CardGroup.Connections,
+            CardGroup.SystemProxy,
+            CardGroup.ClashMode,
+            CardGroup.Profiles,
+        ),
     )
 
     private fun loadItemOrder(): List<CardGroup> {
@@ -739,6 +748,8 @@ class DashboardViewModel :
 
             // Add any new items that aren't in the saved order
             val allItems = CardGroup.values().toSet()
+            // fork: the fork's cards go where they go by default, not at the end
+            io.nekohasekai.sfa.fork.ForkDashboardItems.addMissing(order)
             val savedItems = order.toSet()
             val newItems = allItems - savedItems
 
