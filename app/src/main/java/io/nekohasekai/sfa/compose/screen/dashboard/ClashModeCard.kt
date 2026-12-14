@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.nekohasekai.sfa.R
@@ -44,7 +42,7 @@ import io.nekohasekai.sfa.R
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ClashModeCard(modes: List<String>, selectedMode: String, onModeSelected: (String) -> Unit, modifier: Modifier = Modifier) {
-    Card(
+    io.nekohasekai.sfa.fork.ForkCard(
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
@@ -56,18 +54,7 @@ fun ClashModeCard(modes: List<String>, selectedMode: String, onModeSelected: (St
             Row(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Tune,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.mode),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
+                io.nekohasekai.sfa.fork.ForkCardTitle(Icons.Outlined.Tune, stringResource(R.string.mode))
             }
 
             Spacer(modifier = Modifier.height(12.dp))

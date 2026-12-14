@@ -3,6 +3,7 @@ package io.nekohasekai.sfa.fork
 import android.content.Context
 import android.util.AtomicFile
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,17 +12,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DataUsage
-import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,7 +31,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -331,37 +330,20 @@ fun NodeTrafficCard(modifier: Modifier = Modifier) {
         }
     }
 
-    Card(modifier = modifier.fillMaxWidth()) {
+    ForkCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.DataUsage,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary,
+                ForkCardTitle(
+                    icon = Icons.Outlined.DataUsage,
+                    title = stringResource(R.string.fork_node_traffic),
+                    modifier = Modifier.weight(1f),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.fork_node_traffic),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
+                PeriodTabs(period = period, onSelect = { period = it })
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            val periods = NodeTraffic.Period.entries
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                periods.forEachIndexed { index, item ->
-                    SegmentedButton(
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = periods.size),
-                        onClick = { period = item },
-                        selected = item == period,
-                    ) {
-                        Text(stringResource(item.label))
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             if (rows.isEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = stringResource(R.string.fork_node_traffic_empty),
                     style = MaterialTheme.typography.bodyMedium,
@@ -370,11 +352,15 @@ fun NodeTrafficCard(modifier: Modifier = Modifier) {
             } else {
                 val most = rows.first().total.coerceAtLeast(1)
                 for (row in if (expanded) rows else rows.take(SHOWN_ROWS)) {
+                    Spacer(modifier = Modifier.height(12.dp))
                     NodeTrafficRow(row, share = row.total.toFloat() / most)
-                    Spacer(modifier = Modifier.height(10.dp))
                 }
                 if (rows.size > SHOWN_ROWS) {
-                    TextButton(onClick = { expanded = !expanded }) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    TextButton(
+                        onClick = { expanded = !expanded },
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    ) {
                         Text(
                             if (expanded) {
                                 stringResource(R.string.fork_node_traffic_less)
@@ -385,11 +371,46 @@ fun NodeTrafficCard(modifier: Modifier = Modifier) {
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.fork_node_traffic_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Today or this month, as two small tabs on a track. */
+@Composable
+private fun PeriodTabs(period: NodeTraffic.Period, onSelect: (NodeTraffic.Period) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = isSystemInDarkTheme()
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (dark) scheme.surfaceContainerHigh else scheme.surfaceContainer)
+            .padding(3.dp)
+            .selectableGroup(),
+    ) {
+        for (item in NodeTraffic.Period.entries) {
+            val selected = item == period
+            Text(
+                text = stringResource(item.label),
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) scheme.primary else scheme.onSurfaceVariant,
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        when {
+                            !selected -> Color.Transparent
+                            dark -> scheme.surfaceBright
+                            else -> scheme.surfaceContainerLowest
+                        },
+                    )
+                    .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(item) })
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
             )
         }
     }
@@ -401,7 +422,7 @@ private fun NodeTrafficRow(row: NodeTraffic.Row, share: Float) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = row.node,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -409,30 +430,25 @@ private fun NodeTrafficRow(row: NodeTraffic.Row, share: Float) {
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = Libbox.formatBytes(row.total),
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(4.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(ForkCardStyle.tint()),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(share.coerceIn(0f, 1f))
                     .fillMaxHeight()
+                    .clip(RoundedCornerShape(3.dp))
                     .background(MaterialTheme.colorScheme.primary),
             )
         }
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = "↑ ${Libbox.formatBytes(row.uplink)}   ↓ ${Libbox.formatBytes(row.downlink)}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
