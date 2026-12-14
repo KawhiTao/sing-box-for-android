@@ -108,6 +108,7 @@ fun PrivateDnsWarningCard(server: String) {
     val contentColor = MaterialTheme.colorScheme.onErrorContainer
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = ForkCardStyle.shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.errorContainer,
             contentColor = contentColor,
