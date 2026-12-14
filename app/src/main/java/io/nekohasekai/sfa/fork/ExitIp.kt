@@ -1,5 +1,6 @@
 package io.nekohasekai.sfa.fork
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,11 +9,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -25,9 +26,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.nekohasekai.libbox.OutboundGroup
 import io.nekohasekai.sfa.R
@@ -265,11 +270,10 @@ object ExitIp {
         }
     }
 
-    /** The flag emoji of a two-letter country code, such as 🇺🇸 for US. */
-    fun flag(countryCode: String?): String? {
-        val code = countryCode?.uppercase(Locale.ROOT) ?: return null
-        if (code.length != 2 || !code.all { it in 'A'..'Z' }) return null
-        return code.map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
+    /** A two-letter country code in capitals, such as US, or null if [countryCode] is not one. */
+    fun code(countryCode: String?): String? {
+        val code = countryCode?.trim()?.uppercase(Locale.ROOT) ?: return null
+        return code.takeIf { it.length == 2 && it.all { c -> c in 'A'..'Z' } }
     }
 
     /** The country's name in the user's language, such as 美国 for US. */
@@ -299,20 +303,12 @@ fun ExitIpCard(commandClient: CommandClient?, mode: String, startedAt: Long?, mo
     LaunchedEffect(startedAt) { ExitIp.onShown(startedAt) }
     LaunchedEffect(mode) { ExitIp.onMode(mode) }
 
-    Card(modifier = modifier.fillMaxWidth()) {
+    ForkCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.Public,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.fork_exit_ip),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                ForkCardTitle(
+                    icon = Icons.Outlined.Public,
+                    title = stringResource(R.string.fork_exit_ip),
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = ExitIp::refresh, enabled = !state.checking) {
@@ -322,52 +318,79 @@ fun ExitIpCard(commandClient: CommandClient?, mode: String, startedAt: Long?, mo
                         Icon(
                             imageVector = Icons.Outlined.Refresh,
                             contentDescription = stringResource(R.string.fork_exit_ip_refresh),
+                            tint = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(4.dp))
-            val info = state.info
-            when {
-                info != null -> {
-                    val place = listOfNotNull(ExitIp.countryName(info.countryCode), info.city).joinToString(" · ")
-                    Text(
-                        text = listOfNotNull(ExitIp.flag(info.countryCode), place.ifEmpty { null }).joinToString("  "),
-                        style = MaterialTheme.typography.bodyLarge,
+            Spacer(modifier = Modifier.height(2.dp))
+            Column(modifier = Modifier.padding(end = 8.dp)) {
+                val info = state.info
+                when {
+                    info != null -> ExitIpInfo(info)
+
+                    state.problem != null -> Text(
+                        text = when (state.problem) {
+                            ExitIp.Problem.TIMEOUT -> stringResource(R.string.fork_exit_ip_timeout)
+                            ExitIp.Problem.CUT_OFF -> stringResource(R.string.fork_exit_ip_cut_off)
+                            ExitIp.Problem.DNS -> stringResource(R.string.fork_exit_ip_dns)
+                            else -> stringResource(R.string.fork_exit_ip_failed, state.error.orEmpty().take(160))
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
                     )
-                    SelectionContainer {
-                        Text(
-                            text = info.ip,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontFamily = FontFamily.Monospace,
-                        )
-                    }
-                    if (info.org != null) {
-                        Text(
-                            text = info.org,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+
+                    else -> Text(
+                        text = stringResource(R.string.fork_exit_ip_checking),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-
-                state.problem != null -> Text(
-                    text = when (state.problem) {
-                        ExitIp.Problem.TIMEOUT -> stringResource(R.string.fork_exit_ip_timeout)
-                        ExitIp.Problem.CUT_OFF -> stringResource(R.string.fork_exit_ip_cut_off)
-                        ExitIp.Problem.DNS -> stringResource(R.string.fork_exit_ip_dns)
-                        else -> stringResource(R.string.fork_exit_ip_failed, state.error.orEmpty().take(160))
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
-
-                else -> Text(
-                    text = stringResource(R.string.fork_exit_ip_checking),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
+    }
+}
+
+/** The place in large type, with the country's code on a badge, and the address with its network below. */
+@Composable
+private fun ExitIpInfo(info: ExitIp.Info) {
+    val code = ExitIp.code(info.countryCode)
+    val place = listOfNotNull(ExitIp.countryName(code), info.city).joinToString(" · ")
+    if (code != null || place.isNotEmpty()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (code != null) {
+                Text(
+                    text = code,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(ForkCardStyle.tint())
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+            }
+            Text(
+                text = place,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+    }
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    SelectionContainer {
+        Text(
+            text = buildAnnotatedString {
+                append(info.ip)
+                if (info.org != null) withStyle(SpanStyle(color = muted)) { append(" · ${info.org}") }
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
