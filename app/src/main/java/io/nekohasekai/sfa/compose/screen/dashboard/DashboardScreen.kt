@@ -161,16 +161,6 @@ fun DashboardScreen(
                     io.nekohasekai.sfa.fork.PrivateDnsWarningCard(strictPrivateDns)
                 }
             }
-            // fork: where the traffic leaves from
-            if (!isRemote && uiState.isStatusVisible) {
-                item(key = "fork_exit_ip") {
-                    io.nekohasekai.sfa.fork.ExitIpCard(
-                        commandClient = viewModel.commandClient,
-                        mode = uiState.selectedClashMode,
-                        startedAt = uiState.serviceStartTime,
-                    )
-                }
-            }
             // Dynamic dashboard cards
             // Show cards when service is running OR if it's the Profiles card (always available)
             val serviceRunning = uiState.isStatusVisible
@@ -185,6 +175,8 @@ fun DashboardScreen(
                         isRemote ->
                             cardGroup != CardGroup.Profiles &&
                                 cardGroup != CardGroup.SystemProxy &&
+                                // fork: the fork's cards are about this device
+                                cardGroup !in io.nekohasekai.sfa.fork.ForkDashboardItems.cards &&
                                 serviceRunning &&
                                 isCardAvailableWhenServiceRunning(cardGroup, uiState)
 
@@ -275,12 +267,6 @@ fun DashboardScreen(
                     }
                 }
             }
-            // fork: how much traffic each node carried
-            if (!isRemote && serviceRunning) {
-                item(key = "fork_node_traffic") {
-                    io.nekohasekai.sfa.fork.NodeTrafficCard()
-                }
-            }
         }
     }
 }
@@ -337,4 +323,5 @@ fun isCardAvailableWhenServiceRunning(cardGroup: CardGroup, uiState: DashboardUi
     CardGroup.Connections -> uiState.trafficVisible
     CardGroup.SystemProxy -> uiState.systemProxyVisible
     CardGroup.Profiles -> true // This shouldn't be called for Profiles, but return true for safety
+    CardGroup.ExitIp, CardGroup.NodeTraffic -> true // fork: the fork's cards
 }
