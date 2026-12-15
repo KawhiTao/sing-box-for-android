@@ -127,7 +127,7 @@ fun DashboardCardRenderer(
         }
 
         // fork: the fork's cards
-        CardGroup.ExitIp, CardGroup.NodeTraffic -> {
+        CardGroup.ExitIp -> {
             io.nekohasekai.sfa.fork.ForkDashboardCard(cardGroup, uiState, commandClient, modifier)
         }
     }
