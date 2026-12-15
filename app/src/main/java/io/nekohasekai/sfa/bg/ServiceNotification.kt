@@ -100,6 +100,8 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
                 .setContentTitle(lastProfileName.takeIf { it.isNotBlank() } ?: "sing-box")
                 .setContentText(service.getString(contentTextId)).build(),
         )
+        // fork: the next status update replaces this text, so post it
+        io.nekohasekai.sfa.fork.NotificationNode.forgetPosted()
     }
 
     suspend fun start() {
@@ -127,6 +129,8 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
     override fun updateStatus(status: StatusMessage) {
         val content =
             Libbox.formatBytes(status.uplink) + "/s ↑\t" + Libbox.formatBytes(status.downlink) + "/s ↓"
+        // fork: skip an update that changes nothing, such as 0 B/s again
+        if (!io.nekohasekai.sfa.fork.NotificationNode.changed(content)) return
         Application.notificationManager.notify(
             notificationId,
             // fork: show the selected node
