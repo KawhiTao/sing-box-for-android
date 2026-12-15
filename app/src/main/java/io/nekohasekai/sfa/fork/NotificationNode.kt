@@ -20,6 +20,27 @@ object NotificationNode {
     @Volatile
     private var text: String? = null
 
+    /** The content and node of the last status update posted, or null to post the next one. */
+    @Volatile
+    private var posted: String? = null
+
+    /**
+     * Whether a status update with [content] changes the notification. Upstream posts it every
+     * second while the screen is on, also when nothing changed, and each post makes SystemUI and
+     * every notification listener do work.
+     */
+    fun changed(content: String): Boolean {
+        val key = "$content\n$text"
+        if (key == posted) return false
+        posted = key
+        return true
+    }
+
+    /** The notification shows other text now, such as "Starting": post the next status update. */
+    fun forgetPosted() {
+        posted = null
+    }
+
     fun updateGroups(groups: List<OutboundGroup>) {
         val main = groups.firstOrNull { it.selectable }
         text = main?.let {
@@ -56,5 +77,6 @@ object NotificationNode {
 
     fun reset() {
         text = null
+        posted = null
     }
 }
