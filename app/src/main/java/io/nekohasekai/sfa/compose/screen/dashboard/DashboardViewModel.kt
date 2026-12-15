@@ -47,7 +47,6 @@ enum class CardGroup(val pairGroup: CardPairGroup? = null) {
 
     // fork: the fork's cards, see fork/DashboardItems.kt
     ExitIp,
-    NodeTraffic,
 }
 
 enum class CardPairGroup {
