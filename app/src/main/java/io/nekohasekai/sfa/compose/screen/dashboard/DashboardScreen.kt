@@ -323,5 +323,5 @@ fun isCardAvailableWhenServiceRunning(cardGroup: CardGroup, uiState: DashboardUi
     CardGroup.Connections -> uiState.trafficVisible
     CardGroup.SystemProxy -> uiState.systemProxyVisible
     CardGroup.Profiles -> true // This shouldn't be called for Profiles, but return true for safety
-    CardGroup.ExitIp, CardGroup.NodeTraffic -> true // fork: the fork's cards
+    CardGroup.ExitIp -> true // fork: the fork's cards
 }
