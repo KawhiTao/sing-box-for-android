@@ -392,7 +392,7 @@ fun DashboardItemCard(
                     CardGroup.SystemProxy -> Icons.Outlined.SettingsEthernet
                     CardGroup.Profiles -> Icons.Outlined.Person
                     // fork: the fork's cards
-                    CardGroup.ExitIp, CardGroup.NodeTraffic -> io.nekohasekai.sfa.fork.ForkDashboardItems.icon(cardGroup)
+                    CardGroup.ExitIp -> io.nekohasekai.sfa.fork.ForkDashboardItems.icon(cardGroup)
                 },
                 contentDescription = null,
                 modifier =
@@ -425,7 +425,7 @@ fun DashboardItemCard(
                         CardGroup.SystemProxy -> stringResource(R.string.system_proxy)
                         CardGroup.Profiles -> stringResource(R.string.title_configuration)
                         // fork: the fork's cards
-                        CardGroup.ExitIp, CardGroup.NodeTraffic -> io.nekohasekai.sfa.fork.ForkDashboardItems.title(cardGroup)
+                        CardGroup.ExitIp -> io.nekohasekai.sfa.fork.ForkDashboardItems.title(cardGroup)
                     },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Medium,
