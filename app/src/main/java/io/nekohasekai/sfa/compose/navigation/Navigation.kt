@@ -651,6 +651,9 @@ fun NavHost(
             AppSettingsScreen(navController = navController, serviceStatus = serviceStatus)
         }
 
+        // fork: Settings → Appearance
+        io.nekohasekai.sfa.fork.addAppearanceRoute(this, navController)
+
         composable(
             route = "settings/fdroid_mirror",
             enterTransition = slideInFromRight,
