@@ -126,6 +126,9 @@ fun SettingsScreen(navController: NavController) {
                     ),
                 )
 
+                // fork: dark mode and theme color
+                io.nekohasekai.sfa.fork.AppearanceItem(navController)
+
                 ListItem(
                     headlineContent = {
                         Text(
