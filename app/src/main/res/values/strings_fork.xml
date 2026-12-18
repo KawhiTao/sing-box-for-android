@@ -38,12 +38,19 @@
     <string name="fork_exit_ip">Exit IP</string>
     <string name="fork_exit_ip_refresh">Check again</string>
     <string name="fork_exit_ip_checking">Checking…</string>
-    <string name="fork_exit_ip_timeout">Timed out. The node may be down.</string>
-    <string name="fork_exit_ip_cut_off">The connection was cut off. The node may be down.</string>
-    <string name="fork_exit_ip_dns">Could not look up the address of the check service. DNS may not be working.</string>
-    <string name="fork_exit_ip_failed">Check failed: %s</string>
+    <string name="fork_exit_ip_timeout">Timed out</string>
+    <string name="fork_exit_ip_cut_off">Connection cut off</string>
+    <string name="fork_exit_ip_dns">DNS lookup failed</string>
+    <string name="fork_exit_ip_failed">Check failed</string>
     <string name="fork_node_alert_channel">Node failures</string>
     <string name="fork_node_alert_title">%s keeps failing</string>
     <string name="fork_node_alert_text">%1$d connections failed in the last minute: %2$s. Tap to switch nodes.</string>
     <string name="fork_node_alert_text_plain">%d connections failed in the last minute. Tap to switch nodes.</string>
+    <string name="fork_exit_ip_node_hint">The node may be down. Try another node.</string>
+    <string name="fork_exit_ip_dns_hint">DNS may not be working.</string>
+    <string name="fork_exit_ip_copy">Copy IP</string>
+    <string name="fork_exit_ip_copied">IP copied</string>
+    <string name="fork_exit_ip_updated_now">Just updated</string>
+    <string name="fork_exit_ip_updated_minutes">Updated %d min ago</string>
+    <string name="fork_exit_ip_updated_hours">Updated %d h ago</string>
 </resources>
