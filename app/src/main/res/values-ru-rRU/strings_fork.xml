@@ -38,12 +38,19 @@
     <string name="fork_exit_ip">Внешний IP</string>
     <string name="fork_exit_ip_refresh">Проверить снова</string>
     <string name="fork_exit_ip_checking">Проверка…</string>
-    <string name="fork_exit_ip_timeout">Время ожидания истекло. Возможно, узел не работает.</string>
-    <string name="fork_exit_ip_cut_off">Соединение прервано. Возможно, узел не работает.</string>
-    <string name="fork_exit_ip_dns">Не удалось получить адрес сервиса проверки. Возможно, DNS не работает.</string>
-    <string name="fork_exit_ip_failed">Ошибка проверки: %s</string>
+    <string name="fork_exit_ip_timeout">Время ожидания истекло</string>
+    <string name="fork_exit_ip_cut_off">Соединение прервано</string>
+    <string name="fork_exit_ip_dns">Ошибка DNS</string>
+    <string name="fork_exit_ip_failed">Ошибка проверки</string>
     <string name="fork_node_alert_channel">Сбои узлов</string>
     <string name="fork_node_alert_title">%s: сбой за сбоем</string>
     <string name="fork_node_alert_text">Не удалось открыть соединений за последнюю минуту: %1$d (%2$s). Нажмите, чтобы сменить узел.</string>
     <string name="fork_node_alert_text_plain">Не удалось открыть соединений за последнюю минуту: %d. Нажмите, чтобы сменить узел.</string>
+    <string name="fork_exit_ip_node_hint">Возможно, узел не работает. Попробуйте другой.</string>
+    <string name="fork_exit_ip_dns_hint">Возможно, DNS не работает.</string>
+    <string name="fork_exit_ip_copy">Копировать IP</string>
+    <string name="fork_exit_ip_copied">IP скопирован</string>
+    <string name="fork_exit_ip_updated_now">Только что</string>
+    <string name="fork_exit_ip_updated_minutes">Обновлено %d мин назад</string>
+    <string name="fork_exit_ip_updated_hours">Обновлено %d ч назад</string>
 </resources>
