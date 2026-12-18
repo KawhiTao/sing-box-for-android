@@ -8,8 +8,16 @@ are built for two channels:
   "fork" branch is rebased onto the sing-box-for-android commit that bumped to
   that version, and pushed.
 - beta: the newest upstream pre-release, while it is newer than the newest
-  release. The same patches are rebased onto that version's commit and pushed
-  to "fork-beta". That branch is generated on every run: never edit it.
+  release. When the branch "fork-next" exists, it holds the fork patches ported
+  by hand to the next sing-box version, for when upstream changes too much for
+  the stable patches to apply. Like "fork", it is rebased onto that version's
+  commit and pushed. Without it, the stable patches are rebased onto that
+  commit and pushed to "fork-beta". That branch is generated on every run:
+  never edit it.
+
+When the next version is released, the stable rebase conflicts. Then make
+"fork" the "fork-next" branch rebased onto the release, push it, and delete
+"fork-next".
 
 Each build gets the next release tag of its version: v<version> for the first
 build, v<version>-r<N> for later fork rebuilds. A channel is skipped when its
@@ -33,6 +41,7 @@ import urllib.request
 CODE_DIR = os.environ.get("CODE_DIR", "code")
 STABLE_BRANCH = os.environ.get("CODE_BRANCH", "fork")
 BETA_BRANCH = os.environ.get("BETA_BRANCH", "fork-beta")
+NEXT_BRANCH = os.environ.get("NEXT_BRANCH", "fork-next")
 BETA_ENABLED = (os.environ.get("SFA_CHANNEL", "") or "both") != "stable"
 CHANNELS = os.environ.get("CHANNELS", "") or "both"
 FORCE = os.environ.get("FORCE", "false") == "true"
@@ -195,6 +204,26 @@ def plan_stable(newest):
     return plan_build("stable", git("rev-parse", "HEAD")), None
 
 
+def fetch_branch(branch):
+    """Fetch origin's branch into origin/<branch>. Returns whether it exists."""
+    return run("fetch", "--quiet", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}").returncode == 0
+
+
+def plan_next(target, prerelease):
+    """Keep the hand-ported next branch on the newest pre-release. Returns (build, problem)."""
+    git("checkout", "--quiet", "-B", NEXT_BRANCH, f"origin/{NEXT_BRANCH}")
+    current = properties("HEAD")["VERSION_NAME"]
+    if version_key(prerelease) > (version_key(current) or NO_VERSION):
+        old_head = git("rev-parse", "HEAD")
+        problem = rebase_onto(target, prerelease)
+        if problem:
+            return None, (f"beta: {problem}. Rebase branch '{NEXT_BRANCH}' onto {target[:12]} by hand, push it, "
+                          "then run this workflow again. The stable channel is not affected.")
+        git("push", f"--force-with-lease=refs/heads/{NEXT_BRANCH}:{old_head}", "origin", f"HEAD:refs/heads/{NEXT_BRANCH}")
+        print(f"beta: rebased {NEXT_BRANCH} onto {target[:12]} ({prerelease})")
+    return plan_build("beta", git("rev-parse", "HEAD")), None
+
+
 def push_beta_branch():
     """Push the generated beta branch, or keep the pushed one when it holds the same code and commits."""
     head = git("rev-parse", "HEAD")
@@ -220,6 +249,8 @@ def plan_beta(newest, prerelease):
     if target is None:
         print(f"::warning::sing-box {prerelease} is released, but sing-box-for-android has no commit for it yet. Will retry.")
         return None, None
+    if fetch_branch(NEXT_BRANCH):
+        return plan_next(target, prerelease)
     git("checkout", "--quiet", "-B", "beta-build", "HEAD")
     problem = rebase_onto(target, prerelease)
     if problem:

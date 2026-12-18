@@ -4,6 +4,8 @@ name: Release
 # Every few hours it checks for new official sing-box releases and builds the fork patches for two
 # channels: stable (the newest release) and beta (the newest pre-release, while it is newer).
 # Beta builds are published as pre-releases. The app's Update Track setting picks the channel.
+# Beta builds come from the "fork-next" branch when it exists: the patches ported by hand to the next
+# sing-box version (see .github/scripts/plan.py).
 
 on:
   schedule:
@@ -30,6 +32,7 @@ concurrency:
 env:
   CODE_BRANCH: fork
   BETA_BRANCH: fork-beta
+  NEXT_BRANCH: fork-next
 
 jobs:
   plan:
@@ -122,15 +125,35 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Kotlin
+        # sing-box 1.15 and later replaced build_libbox with sing-ffi, which compiles bindings with kotlinc.
+        if: hashFiles('experimental/libbox/ffi.json') != '' && hashFiles('cmd/internal/build_libbox/**') == ''
+        env:
+          KOTLIN_VERSION: "2.4.21"
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/kotlin.zip" \
+            "https://github.com/JetBrains/kotlin/releases/download/v$KOTLIN_VERSION/kotlin-compiler-$KOTLIN_VERSION.zip"
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
+          echo "KOTLIN_HOME=$RUNNER_TEMP/kotlinc" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/kotlinc/bin/kotlinc" -version
       - name: Build
         env:
           ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+          ARCH: ${{ matrix.arch }}
+          VERSION: ${{ matrix.build.version }}
         run: |
-          make lib_install
-          export PATH="$PATH:$(go env GOPATH)/bin"
-          go run ./cmd/internal/build_libbox -target android -platform android/${{ matrix.arch }}
-          mkdir -p dist/${{ matrix.arch }}
-          mv libbox.aar dist/${{ matrix.arch }}/
+          mkdir -p "dist/$ARCH"
+          if [ -f experimental/libbox/ffi.json ] && [ ! -d cmd/internal/build_libbox ]; then
+            go tool sing-ffi build experimental/libbox/ffi.json --platform android-main --target "android/$ARCH" \
+              --set "VERSION=$VERSION" --set "OUT=$PWD/dist/$ARCH"
+          else
+            make lib_install
+            export PATH="$PATH:$(go env GOPATH)/bin"
+            go run ./cmd/internal/build_libbox -target android -platform "android/$ARCH"
+            mv libbox.aar "dist/$ARCH/"
+          fi
+          ls -la "dist/$ARCH"
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
