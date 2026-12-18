@@ -45,11 +45,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.lifecycleScope
-import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.OutboundGroup
+import io.nekohasekai.libbox.newStandaloneCommandClient
 import io.nekohasekai.sfa.R
 import io.nekohasekai.sfa.compose.model.Group
 import io.nekohasekai.sfa.compose.model.GroupItem
+import io.nekohasekai.sfa.compose.model.mergeGroups
 import io.nekohasekai.sfa.compose.screen.tools.outboundDelayColor
 import io.nekohasekai.sfa.compose.theme.Theme
 import io.nekohasekai.sfa.utils.CommandClient
@@ -117,9 +118,8 @@ class NodePickerActivity :
     }
 
     override fun updateGroups(newGroups: MutableList<OutboundGroup>) {
-        val converted = newGroups.map { Group(it) }
         runOnUiThread {
-            groups = converted
+            groups = newGroups.mergeGroups(groups.orEmpty())
             error = null
         }
     }
@@ -133,7 +133,7 @@ class NodePickerActivity :
         switching = groupTag to itemTag
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                Libbox.newStandaloneCommandClient().selectOutbound(groupTag, itemTag)
+                checkNotNull(newStandaloneCommandClient()).use { it.selectOutbound(groupTag, itemTag) }
                 withContext(Dispatchers.Main) {
                     Toast.makeText(
                         this@NodePickerActivity,
@@ -156,7 +156,7 @@ class NodePickerActivity :
         testing = true
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                Libbox.newStandaloneCommandClient().urlTest(groupTag)
+                checkNotNull(newStandaloneCommandClient()).use { it.urlTest(groupTag) }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) { error = e.message ?: e.toString() }
             } finally {
