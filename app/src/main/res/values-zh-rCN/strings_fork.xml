@@ -53,4 +53,18 @@
     <string name="fork_exit_ip_updated_now">刚刚更新</string>
     <string name="fork_exit_ip_updated_minutes">%d 分钟前更新</string>
     <string name="fork_exit_ip_updated_hours">%d 小时前更新</string>
+    <string name="fork_appearance">外观</string>
+    <string name="fork_dark_mode">深色模式</string>
+    <string name="fork_dark_mode_system">跟随系统</string>
+    <string name="fork_dark_mode_light">浅色</string>
+    <string name="fork_dark_mode_dark">深色</string>
+    <string name="fork_theme_color">主题色</string>
+    <string name="fork_theme_color_wallpaper">壁纸取色</string>
+    <string name="fork_theme_color_pink">经典粉</string>
+    <string name="fork_theme_color_blue">海蓝</string>
+    <string name="fork_theme_color_teal">青绿</string>
+    <string name="fork_theme_color_violet">靛紫</string>
+    <string name="fork_theme_color_orange">暖橙</string>
+    <string name="fork_theme_color_mono">黑白</string>
+    <string name="fork_theme_color_wallpaper_hint">壁纸取色：按手机壁纸生成配色，每台手机都不一样。</string>
 </resources>
