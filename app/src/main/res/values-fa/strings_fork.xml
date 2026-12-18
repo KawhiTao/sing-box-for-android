@@ -53,4 +53,18 @@
     <string name="fork_exit_ip_updated_now">همین حالا به‌روز شد</string>
     <string name="fork_exit_ip_updated_minutes">%d دقیقه پیش به‌روز شد</string>
     <string name="fork_exit_ip_updated_hours">%d ساعت پیش به‌روز شد</string>
+    <string name="fork_appearance">ظاهر</string>
+    <string name="fork_dark_mode">حالت تیره</string>
+    <string name="fork_dark_mode_system">مطابق سیستم</string>
+    <string name="fork_dark_mode_light">روشن</string>
+    <string name="fork_dark_mode_dark">تیره</string>
+    <string name="fork_theme_color">رنگ تم</string>
+    <string name="fork_theme_color_wallpaper">از والپیپر</string>
+    <string name="fork_theme_color_pink">صورتی</string>
+    <string name="fork_theme_color_blue">آبی</string>
+    <string name="fork_theme_color_teal">سبزآبی</string>
+    <string name="fork_theme_color_violet">بنفش</string>
+    <string name="fork_theme_color_orange">نارنجی</string>
+    <string name="fork_theme_color_mono">سیاه‌وسفید</string>
+    <string name="fork_theme_color_wallpaper_hint">از والپیپر: رنگ‌ها از والپیپر گوشی ساخته می‌شوند و در هر گوشی فرق دارند.</string>
 </resources>

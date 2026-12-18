@@ -61,7 +61,8 @@ val LocalStatusColors = staticCompositionLocalOf { LightStatusColors }
 
 @Composable
 fun Theme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    // fork: the dark mode chosen in Settings → Appearance
+    darkTheme: Boolean = io.nekohasekai.sfa.fork.ForkTheme.isDark(isSystemInDarkTheme()),
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
@@ -88,9 +89,14 @@ fun Theme(
         }
     }
 
-    CompositionLocalProvider(LocalStatusColors provides if (darkTheme) DarkStatusColors else LightStatusColors) {
+    CompositionLocalProvider(
+        LocalStatusColors provides if (darkTheme) DarkStatusColors else LightStatusColors,
+        // fork: isSystemInDarkTheme() answers with the chosen dark mode as well
+        io.nekohasekai.sfa.fork.ForkTheme.configuration(darkTheme),
+    ) {
         MaterialTheme(
-            colorScheme = colorScheme,
+            // fork: the theme color chosen in Settings → Appearance, unless it is the wallpaper's
+            colorScheme = io.nekohasekai.sfa.fork.ForkTheme.colorScheme(darkTheme) ?: colorScheme,
             typography = Typography,
             shapes = Shapes,
             content = content,

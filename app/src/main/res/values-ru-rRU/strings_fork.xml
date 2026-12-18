@@ -53,4 +53,18 @@
     <string name="fork_exit_ip_updated_now">Только что</string>
     <string name="fork_exit_ip_updated_minutes">Обновлено %d мин назад</string>
     <string name="fork_exit_ip_updated_hours">Обновлено %d ч назад</string>
+    <string name="fork_appearance">Оформление</string>
+    <string name="fork_dark_mode">Тёмная тема</string>
+    <string name="fork_dark_mode_system">Как в системе</string>
+    <string name="fork_dark_mode_light">Светлая</string>
+    <string name="fork_dark_mode_dark">Тёмная</string>
+    <string name="fork_theme_color">Цвет темы</string>
+    <string name="fork_theme_color_wallpaper">Обои</string>
+    <string name="fork_theme_color_pink">Розовый</string>
+    <string name="fork_theme_color_blue">Синий</string>
+    <string name="fork_theme_color_teal">Бирюзовый</string>
+    <string name="fork_theme_color_violet">Фиолетовый</string>
+    <string name="fork_theme_color_orange">Оранжевый</string>
+    <string name="fork_theme_color_mono">Монохром</string>
+    <string name="fork_theme_color_wallpaper_hint">Обои: цвета берутся из обоев, поэтому на каждом телефоне они свои.</string>
 </resources>

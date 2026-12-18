@@ -53,4 +53,18 @@
     <string name="fork_exit_ip_updated_now">Just updated</string>
     <string name="fork_exit_ip_updated_minutes">Updated %d min ago</string>
     <string name="fork_exit_ip_updated_hours">Updated %d h ago</string>
+    <string name="fork_appearance">Appearance</string>
+    <string name="fork_dark_mode">Dark mode</string>
+    <string name="fork_dark_mode_system">System</string>
+    <string name="fork_dark_mode_light">Light</string>
+    <string name="fork_dark_mode_dark">Dark</string>
+    <string name="fork_theme_color">Theme color</string>
+    <string name="fork_theme_color_wallpaper">Wallpaper</string>
+    <string name="fork_theme_color_pink">Pink</string>
+    <string name="fork_theme_color_blue">Blue</string>
+    <string name="fork_theme_color_teal">Teal</string>
+    <string name="fork_theme_color_violet">Violet</string>
+    <string name="fork_theme_color_orange">Orange</string>
+    <string name="fork_theme_color_mono">Mono</string>
+    <string name="fork_theme_color_wallpaper_hint">Wallpaper: colors made from your wallpaper, so they differ from phone to phone.</string>
 </resources>
