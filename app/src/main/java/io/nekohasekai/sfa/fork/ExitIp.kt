@@ -1,7 +1,16 @@
 package io.nekohasekai.sfa.fork
 
+import android.content.Context
+import android.graphics.Paint
+import android.os.Build
+import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,32 +19,42 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import io.nekohasekai.libbox.OutboundGroup
 import io.nekohasekai.sfa.R
+import io.nekohasekai.sfa.ktx.clipboardText
 import io.nekohasekai.sfa.utils.CommandClient
 import io.nekohasekai.sfa.utils.HTTPClient
 import kotlinx.coroutines.CoroutineScope
@@ -73,6 +92,8 @@ object ExitIp {
 
     data class State(
         val info: Info? = null,
+        /** When [info] was looked up. */
+        val updatedAt: Long = 0L,
         val checking: Boolean = false,
         /** Why the last lookup failed, or null. */
         val problem: Problem? = null,
@@ -177,7 +198,7 @@ object ExitIp {
             checkedRouting = routing
             checkedAt = System.currentTimeMillis()
             _state.value = result.fold(
-                onSuccess = { State(info = it) },
+                onSuccess = { State(info = it, updatedAt = checkedAt) },
                 onFailure = { State(problem = problemOf(it), error = it.message ?: it.javaClass.simpleName) },
             )
         }
@@ -276,6 +297,13 @@ object ExitIp {
         return code.takeIf { it.length == 2 && it.all { c -> c in 'A'..'Z' } }
     }
 
+    /** The country's flag as an emoji, such as 🇺🇸 for US, or null when the system font has none for it. */
+    fun flag(code: String?): String? {
+        if (code == null || Build.VERSION.SDK_INT < 23) return null
+        val flag = code.map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
+        return flag.takeIf { Paint().hasGlyph(it) }
+    }
+
     /** The country's name in the user's language, such as 美国 for US. */
     fun countryName(countryCode: String?): String? {
         if (countryCode.isNullOrEmpty()) return null
@@ -323,74 +351,221 @@ fun ExitIpCard(commandClient: CommandClient?, mode: String, startedAt: Long?, mo
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Column(modifier = Modifier.padding(end = 8.dp)) {
                 val info = state.info
+                val problem = state.problem
                 when {
-                    info != null -> ExitIpInfo(info)
-
-                    state.problem != null -> Text(
-                        text = when (state.problem) {
-                            ExitIp.Problem.TIMEOUT -> stringResource(R.string.fork_exit_ip_timeout)
-                            ExitIp.Problem.CUT_OFF -> stringResource(R.string.fork_exit_ip_cut_off)
-                            ExitIp.Problem.DNS -> stringResource(R.string.fork_exit_ip_dns)
-                            else -> stringResource(R.string.fork_exit_ip_failed, state.error.orEmpty().take(160))
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-
-                    else -> Text(
-                        text = stringResource(R.string.fork_exit_ip_checking),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    info != null -> ExitIpInfo(info, state.updatedAt)
+                    problem != null -> ExitIpProblem(problem, state.error, retryEnabled = !state.checking)
+                    else -> ExitIpChecking()
                 }
             }
         }
     }
 }
 
-/** The place in large type, with the country's code on a badge, and the address with its network below. */
+/**
+ * The flag on a tile, the place, and the address, which a tap copies. The network and the time of the
+ * lookup are on chips below.
+ */
 @Composable
-private fun ExitIpInfo(info: ExitIp.Info) {
+private fun ExitIpInfo(info: ExitIp.Info, updatedAt: Long) {
+    val context = LocalContext.current
     val code = ExitIp.code(info.countryCode)
     val place = listOfNotNull(ExitIp.countryName(code), info.city).joinToString(" · ")
-    if (code != null || place.isNotEmpty()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (code != null) {
-                Text(
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ExitIpTile(color = ForkCardStyle.tint()) {
+            val flag = remember(code) { ExitIp.flag(code) }
+            when {
+                flag != null -> Text(text = flag, fontSize = 28.sp)
+
+                code != null -> Text(
                     text = code,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(ForkCardStyle.tint())
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
                 )
-                Spacer(modifier = Modifier.width(10.dp))
+
+                else -> Icon(
+                    imageVector = Icons.Outlined.Public,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
             }
+        }
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            if (place.isNotEmpty()) {
+                Text(
+                    text = place,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable { copyAddress(context, info.ip) }
+                    .padding(vertical = 2.dp),
+            ) {
+                Text(
+                    text = info.ip,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    imageVector = Icons.Outlined.ContentCopy,
+                    contentDescription = stringResource(R.string.fork_exit_ip_copy),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(15.dp),
+                )
+            }
+        }
+    }
+    Spacer(modifier = Modifier.height(12.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val org = info.org
+        if (org != null) ExitIpChip(text = org, modifier = Modifier.weight(1f, fill = false))
+        ExitIpChip(text = updatedText(updatedAt))
+    }
+}
+
+/** Gray bars where the place and the address will be. */
+@Composable
+private fun ExitIpChecking() {
+    val bar = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isSystemInDarkTheme()) 0.10f else 0.07f)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ExitIpTile(color = bar) {}
+        Spacer(modifier = Modifier.width(14.dp))
+        Column {
+            Box(modifier = Modifier.width(150.dp).height(14.dp).clip(RoundedCornerShape(7.dp)).background(bar))
+            Spacer(modifier = Modifier.height(10.dp))
+            Box(modifier = Modifier.width(110.dp).height(14.dp).clip(RoundedCornerShape(7.dp)).background(bar))
+        }
+    }
+    Spacer(modifier = Modifier.height(12.dp))
+    ExitIpChip(text = stringResource(R.string.fork_exit_ip_checking))
+}
+
+/** What went wrong and what to try, with a button that looks the address up again. */
+@Composable
+private fun ExitIpProblem(problem: ExitIp.Problem, error: String?, retryEnabled: Boolean) {
+    val title = stringResource(
+        when (problem) {
+            ExitIp.Problem.TIMEOUT -> R.string.fork_exit_ip_timeout
+            ExitIp.Problem.CUT_OFF -> R.string.fork_exit_ip_cut_off
+            ExitIp.Problem.DNS -> R.string.fork_exit_ip_dns
+            ExitIp.Problem.OTHER -> R.string.fork_exit_ip_failed
+        },
+    )
+    val detail = when (problem) {
+        ExitIp.Problem.TIMEOUT, ExitIp.Problem.CUT_OFF -> stringResource(R.string.fork_exit_ip_node_hint)
+        ExitIp.Problem.DNS -> stringResource(R.string.fork_exit_ip_dns_hint)
+        ExitIp.Problem.OTHER -> error.orEmpty().take(160)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ExitIpTile(color = MaterialTheme.colorScheme.errorContainer) {
+            Icon(
+                imageVector = Icons.Outlined.ErrorOutline,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.size(26.dp),
+            )
+        }
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = place,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Medium,
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (detail.isNotEmpty()) {
+                Text(
+                    text = detail,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
-        Spacer(modifier = Modifier.height(4.dp))
     }
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    SelectionContainer {
-        Text(
-            text = buildAnnotatedString {
-                append(info.ip)
-                if (info.org != null) withStyle(SpanStyle(color = muted)) { append(" · ${info.org}") }
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+    Spacer(modifier = Modifier.height(12.dp))
+    OutlinedButton(
+        onClick = ExitIp::refresh,
+        enabled = retryEnabled,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+        modifier = Modifier.height(34.dp),
+    ) {
+        Text(text = stringResource(R.string.fork_exit_ip_refresh), style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun ExitIpTile(color: Color, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(color),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun ExitIpChip(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+    )
+}
+
+/** How long ago [updatedAt] was, such as "3 min ago". It counts on only while the app is in view. */
+@Composable
+private fun updatedText(updatedAt: Long): String {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var inView by remember { mutableStateOf(true) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { owner, _ ->
+            inView = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(updatedAt, inView) {
+        while (inView) {
+            now = System.currentTimeMillis()
+            delay(30_000)
+        }
+    }
+    val minutes = (now - updatedAt).coerceAtLeast(0) / 60_000
+    return when {
+        minutes < 1 -> stringResource(R.string.fork_exit_ip_updated_now)
+        minutes < 60 -> stringResource(R.string.fork_exit_ip_updated_minutes, minutes)
+        else -> stringResource(R.string.fork_exit_ip_updated_hours, minutes / 60)
+    }
+}
+
+private fun copyAddress(context: Context, address: String) {
+    clipboardText = address
+    // Android 13 and later show that something was copied on their own.
+    if (Build.VERSION.SDK_INT < 33) {
+        Toast.makeText(context, R.string.fork_exit_ip_copied, Toast.LENGTH_SHORT).show()
     }
 }
