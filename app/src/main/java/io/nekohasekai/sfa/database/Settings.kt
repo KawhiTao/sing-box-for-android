@@ -57,6 +57,7 @@ object Settings {
         }
     }
     var githubToken by dataStore.string(SettingsKey.GITHUB_TOKEN) { "" }
+
     // fork: on by default where the system installer can update without asking (Android 12+)
     var silentInstallEnabled by dataStore.boolean(SettingsKey.SILENT_INSTALL_ENABLED) {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
