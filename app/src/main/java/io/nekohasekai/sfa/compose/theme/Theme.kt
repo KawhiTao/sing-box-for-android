@@ -96,7 +96,7 @@ fun Theme(
     ) {
         MaterialTheme(
             // fork: the theme color chosen in Settings → Appearance, unless it is the wallpaper's
-            colorScheme = io.nekohasekai.sfa.fork.ForkTheme.colorScheme(darkTheme) ?: colorScheme,
+            colorScheme = io.nekohasekai.sfa.fork.ForkTheme.colorScheme(darkTheme, colorScheme),
             typography = Typography,
             shapes = Shapes,
             content = content,
