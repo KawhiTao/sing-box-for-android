@@ -69,4 +69,7 @@
     <string name="fork_theme_color_orange">暖橙</string>
     <string name="fork_theme_color_mono">黑白</string>
     <string name="fork_theme_color_wallpaper_hint">壁纸取色：按手机壁纸生成配色，每台手机都不一样。</string>
+    <string name="fork_sort_by_delay">按延迟排序</string>
+    <string name="fork_search_nodes">搜索节点</string>
+    <string name="fork_no_matching_nodes">没有匹配的节点</string>
 </resources>

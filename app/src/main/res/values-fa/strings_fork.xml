@@ -69,4 +69,7 @@
     <string name="fork_theme_color_orange">نارنجی</string>
     <string name="fork_theme_color_mono">سیاه‌وسفید</string>
     <string name="fork_theme_color_wallpaper_hint">از والپیپر: رنگ‌ها از والپیپر گوشی ساخته می‌شوند و در هر گوشی فرق دارند.</string>
+    <string name="fork_sort_by_delay">مرتب‌سازی بر اساس تأخیر</string>
+    <string name="fork_search_nodes">جستجوی گره‌ها</string>
+    <string name="fork_no_matching_nodes">هیچ گره‌ای پیدا نشد</string>
 </resources>
