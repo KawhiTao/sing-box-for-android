@@ -12,6 +12,7 @@ object ForkSettings {
     private const val KEY_HIDE_FROM_RECENTS = "fork_hide_from_recents"
     private const val KEY_RESTART_AFTER_UPDATE = "fork_restart_after_update"
     private const val KEY_NOTIFIED_UPDATE_VERSION = "fork_notified_update_version"
+    private const val KEY_PICKER_SORT_BY_DELAY = "fork_picker_sort_by_delay"
 
     var hideFromRecents by Settings.dataStore.boolean(KEY_HIDE_FROM_RECENTS) { false }
 
@@ -20,4 +21,7 @@ object ForkSettings {
 
     /** Version code of the last update announced by notification, so each one is announced once. */
     var notifiedUpdateVersion by Settings.dataStore.int(KEY_NOTIFIED_UPDATE_VERSION) { 0 }
+
+    /** Whether the quick node picker sorts nodes by measured delay. */
+    var pickerSortByDelay by Settings.dataStore.boolean(KEY_PICKER_SORT_BY_DELAY) { false }
 }
