@@ -105,9 +105,10 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
     }
 
     suspend fun start() {
+        val dynamic = Settings.dynamicNotification && checkPermission()
         // fork: tell when a node picked by hand keeps failing
-        io.nekohasekai.sfa.fork.NodeAlert.start(service)
-        if (Settings.dynamicNotification && checkPermission()) {
+        io.nekohasekai.sfa.fork.NodeAlert.start(service, shareGroups = dynamic)
+        if (dynamic) {
             commandClient.connect()
             withContext(Dispatchers.Main) {
                 registerReceiver()
