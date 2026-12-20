@@ -48,6 +48,7 @@ object NotificationNode {
             val nested = groups.firstOrNull { group -> group.tag == it.selected }?.selected
             if (nested.isNullOrEmpty()) "${it.tag}: ${it.selected}" else "${it.tag}: ${it.selected} → $nested"
         }
+        NodeAlert.onGroups(groups)
     }
 
     /** The node in use: the pick of the first selector group, or the pick of the group it picked. */
