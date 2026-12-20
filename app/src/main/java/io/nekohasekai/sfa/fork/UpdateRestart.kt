@@ -93,5 +93,4 @@ object UpdateRestart {
         ActivityManager.getMyMemoryState(info)
         return info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
     }
-
 }

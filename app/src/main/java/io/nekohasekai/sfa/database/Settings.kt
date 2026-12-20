@@ -56,6 +56,7 @@ object Settings {
         }
     }
     var githubToken by dataStore.string(SettingsKey.GITHUB_TOKEN) { "" }
+
     // fork: on by default where the system installer can update without asking (Android 12+)
     var silentInstallEnabled by dataStore.boolean(SettingsKey.SILENT_INSTALL_ENABLED) {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -69,6 +70,7 @@ object Settings {
     }
     var fdroidMirrorUrl by dataStore.string(SettingsKey.FDROID_MIRROR_URL) { "https://f-droid.org/repo" }
     var fdroidCustomMirrors by dataStore.stringSet(SettingsKey.FDROID_CUSTOM_MIRRORS) { emptySet() }
+
     // fork: on by default, so updates install in the background
     var autoUpdateEnabled by dataStore.boolean(SettingsKey.AUTO_UPDATE_ENABLED) { true }
     var dynamicNotification by dataStore.boolean(SettingsKey.DYNAMIC_NOTIFICATION) { true }
