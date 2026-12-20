@@ -69,4 +69,7 @@
     <string name="fork_theme_color_orange">暖橙</string>
     <string name="fork_theme_color_mono">黑白</string>
     <string name="fork_theme_color_wallpaper_hint">桌布取色：依手機桌布產生配色，每支手機都不一樣。</string>
+    <string name="fork_sort_by_delay">依延遲排序</string>
+    <string name="fork_search_nodes">搜尋節點</string>
+    <string name="fork_no_matching_nodes">沒有符合的節點</string>
 </resources>
