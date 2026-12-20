@@ -20,11 +20,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -181,6 +191,8 @@ private fun NodePickerDialog(
         if (requestedGroup != null) currentTag = requestedGroup
     }
     val current = selectable.firstOrNull { it.tag == currentTag } ?: selectable.firstOrNull()
+    var sortByDelay by rememberSaveable { mutableStateOf(ForkSettings.pickerSortByDelay) }
+    var query by rememberSaveable(current?.tag) { mutableStateOf("") }
     DisposableEffect(Unit) {
         NodeFailures.acquire()
         onDispose { NodeFailures.release() }
@@ -192,11 +204,38 @@ private fun NodePickerDialog(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Column(modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)) {
-                Text(
-                    text = stringResource(R.string.fork_switch_node),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.fork_switch_node),
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (current != null) {
+                        IconButton(
+                            onClick = {
+                                val next = !sortByDelay
+                                sortByDelay = next
+                                ForkSettings.pickerSortByDelay = next
+                            },
+                            colors = if (sortByDelay) {
+                                IconButtonDefaults.iconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            } else {
+                                IconButtonDefaults.iconButtonColors()
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Sort,
+                                contentDescription = stringResource(R.string.fork_sort_by_delay),
+                            )
+                        }
+                    }
+                }
                 when {
                     groups == null && error == null -> Box(
                         modifier = Modifier.fillMaxWidth().padding(32.dp),
@@ -236,6 +275,30 @@ private fun NodePickerDialog(
                                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                             )
                         }
+                        if (current.items.size > 15 || query.isNotEmpty()) {
+                            OutlinedTextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                singleLine = true,
+                                placeholder = { Text(stringResource(R.string.fork_search_nodes)) },
+                                leadingIcon = {
+                                    Icon(imageVector = Icons.Filled.Search, contentDescription = null)
+                                },
+                                trailingIcon = {
+                                    if (query.isNotEmpty()) {
+                                        IconButton(onClick = { query = "" }) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Close,
+                                                contentDescription = stringResource(R.string.close),
+                                            )
+                                        }
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 24.dp, vertical = 4.dp),
+                            )
+                        }
                         if (error != null) {
                             Text(
                                 text = error,
@@ -244,19 +307,58 @@ private fun NodePickerDialog(
                                 modifier = Modifier.padding(horizontal = 24.dp),
                             )
                         }
-                        LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
-                            items(current.items, key = { it.tag }) { item ->
-                                NodeRow(
-                                    item = item,
-                                    selected = if (switching != null && switching.first == current.tag) {
-                                        item.tag == switching.second
-                                    } else {
-                                        item.tag == current.selected
-                                    },
-                                    nested = groups.orEmpty().firstOrNull { it.tag == item.tag }?.selected,
-                                    failures = failures[item.tag] ?: 0,
-                                    onClick = { onSelect(current.tag, item.tag) },
+                        val displayItems = remember(current.items, query, sortByDelay) {
+                            val trimmed = query.trim()
+                            val filtered = if (trimmed.isEmpty()) {
+                                current.items
+                            } else {
+                                current.items.filter {
+                                    it.tag.contains(trimmed, ignoreCase = true) ||
+                                        it.displayType.contains(trimmed, ignoreCase = true)
+                                }
+                            }
+                            if (sortByDelay) {
+                                filtered.sortedWith(
+                                    compareBy<GroupItem> { it.urlTestDelay <= 0 }
+                                        .thenBy { if (it.urlTestDelay > 0) it.urlTestDelay else Int.MAX_VALUE },
                                 )
+                            } else {
+                                filtered
+                            }
+                        }
+                        val listState = rememberLazyListState()
+                        var scrolledGroup by remember { mutableStateOf<String?>(null) }
+                        LaunchedEffect(current.tag, displayItems.isNotEmpty()) {
+                            if (scrolledGroup != current.tag && displayItems.isNotEmpty()) {
+                                val index = displayItems.indexOfFirst { it.tag == current.selected }
+                                if (index >= 0) {
+                                    listState.scrollToItem((index - 1).coerceAtLeast(0))
+                                }
+                                scrolledGroup = current.tag
+                            }
+                        }
+                        if (displayItems.isEmpty() && query.isNotBlank()) {
+                            Text(
+                                text = stringResource(R.string.fork_no_matching_nodes),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                            )
+                        } else {
+                            LazyColumn(state = listState, modifier = Modifier.heightIn(max = 420.dp)) {
+                                items(displayItems, key = { it.tag }) { item ->
+                                    NodeRow(
+                                        item = item,
+                                        selected = if (switching != null && switching.first == current.tag) {
+                                            item.tag == switching.second
+                                        } else {
+                                            item.tag == current.selected
+                                        },
+                                        nested = groups.orEmpty().firstOrNull { it.tag == item.tag }?.selected,
+                                        failures = failures[item.tag] ?: 0,
+                                        onClick = { onSelect(current.tag, item.tag) },
+                                    )
+                                }
                             }
                         }
                     }
