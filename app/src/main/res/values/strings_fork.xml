@@ -58,6 +58,8 @@
     <string name="fork_dark_mode_system">System</string>
     <string name="fork_dark_mode_light">Light</string>
     <string name="fork_dark_mode_dark">Dark</string>
+    <string name="fork_pure_black">Pure black</string>
+    <string name="fork_pure_black_description">Use true black in dark mode for OLED screens</string>
     <string name="fork_theme_color">Theme color</string>
     <string name="fork_theme_color_wallpaper">Wallpaper</string>
     <string name="fork_theme_color_pink">Pink</string>
