@@ -10,7 +10,6 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.LogEntry
 import io.nekohasekai.libbox.OutboundGroup
 import io.nekohasekai.sfa.R
@@ -141,7 +140,7 @@ object NodeAlert : CommandClient.Handler {
         var startedAt = 0L
         for (attempt in 1..3) {
             startedAt = withContext(Dispatchers.IO) {
-                runCatching { Libbox.newStandaloneCommandClient().startedAt }.getOrDefault(0L)
+                ForkLibbox.startedAt()
             }
             if (startedAt > 0) break
             delay(2_000)
