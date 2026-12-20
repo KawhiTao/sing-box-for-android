@@ -69,4 +69,7 @@
     <string name="fork_theme_color_orange">Оранжевый</string>
     <string name="fork_theme_color_mono">Монохром</string>
     <string name="fork_theme_color_wallpaper_hint">Обои: цвета берутся из обоев, поэтому на каждом телефоне они свои.</string>
+    <string name="fork_sort_by_delay">Сортировать по задержке</string>
+    <string name="fork_search_nodes">Поиск узлов</string>
+    <string name="fork_no_matching_nodes">Нет подходящих узлов</string>
 </resources>
