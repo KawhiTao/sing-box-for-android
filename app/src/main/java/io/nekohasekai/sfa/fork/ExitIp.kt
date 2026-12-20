@@ -2,6 +2,10 @@ package io.nekohasekai.sfa.fork
 
 import android.content.Context
 import android.graphics.Paint
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -44,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.nekohasekai.libbox.OutboundGroup
 import io.nekohasekai.sfa.R
 import io.nekohasekai.sfa.ktx.clipboardText
@@ -100,7 +104,7 @@ object ExitIp {
         val error: String? = null,
     )
 
-    private const val TIMEOUT_MS = 6_000
+    private const val TIMEOUT_MS = 4_500
 
     /** No further lookup service is tried after this long, so a dead node does not keep the card busy. */
     private const val GIVE_UP_MS = 10_000L
@@ -131,12 +135,13 @@ object ExitIp {
     private var session: Long? = null
     private var groups = ""
     private var mode = ""
+    private var networkKey = ""
     private var checkedRouting: String? = null
     private var checkedAt = 0L
     private var job: Job? = null
     private var jobRouting: String? = null
 
-    private val routing get() = "$session|$mode|$groups"
+    private val routing get() = "$session|$mode|$groups|$networkKey"
 
     /** The card is shown for the service that started at [startedAt]. */
     fun onShown(startedAt: Long?) {
@@ -163,6 +168,17 @@ object ExitIp {
         if (newMode == mode) return
         mode = newMode
         changed()
+    }
+
+    fun onNetworkChanged(key: String) {
+        scope.launch {
+            if (key == networkKey) return@launch
+            val hadNetwork = networkKey.isNotEmpty()
+            networkKey = key
+            if (hadNetwork && key.isNotEmpty()) {
+                changed()
+            }
+        }
     }
 
     /** Looks the address up again now. */
@@ -251,24 +267,28 @@ object ExitIp {
     private fun JSONObject.text(name: String): String? = optString(name).trim().takeIf { it.isNotEmpty() }
 
     /**
-     * Asks the lookup services in turn: one that refuses or answers nonsense is skipped. A
-     * connection that times out or is cut off means the node is the problem, so that ends it.
+     * Asks the lookup services in turn: if one fails or times out, fall back to the next while
+     * staying inside [GIVE_UP_MS]. If all fail, report the first error so a real timeout or DNS
+     * failure keeps its diagnosis.
      */
     private fun lookup(): Info {
         val started = System.currentTimeMillis()
+        var firstError: Exception? = null
         var lastError: Exception? = null
         for (provider in providers) {
             if (lastError != null && System.currentTimeMillis() - started > GIVE_UP_MS) break
             try {
                 val info = provider.parse(JSONObject(get(provider.url)))
                 if (info != null && info.ip.isNotEmpty()) return info
-                lastError = IOException("no address in the answer of ${URL(provider.url).host}")
+                val err = IOException("no address in the answer of ${URL(provider.url).host}")
+                if (firstError == null) firstError = err
+                lastError = err
             } catch (e: Exception) {
-                if (problemOf(e) != Problem.OTHER) throw e
+                if (firstError == null) firstError = e
                 lastError = e
             }
         }
-        throw lastError ?: IOException("no lookup service")
+        throw firstError ?: lastError ?: IOException("no lookup service")
     }
 
     private fun get(url: String): String {
@@ -318,6 +338,7 @@ object ExitIp {
  */
 @Composable
 fun ExitIpCard(commandClient: CommandClient?, mode: String, startedAt: Long?, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     val state by ExitIp.state.collectAsState()
     DisposableEffect(commandClient) {
         val handler = object : CommandClient.Handler {
@@ -327,6 +348,34 @@ fun ExitIpCard(commandClient: CommandClient?, mode: String, startedAt: Long?, mo
         }
         commandClient?.addHandler(handler)
         onDispose { commandClient?.removeHandler(handler) }
+    }
+    DisposableEffect(context) {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                val transports = buildString {
+                    if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) append('W')
+                    if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) append('C')
+                    if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) append('E')
+                    if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) append('B')
+                }
+                if (transports.isNotEmpty()) {
+                    ExitIp.onNetworkChanged("$network:$transports")
+                }
+            }
+        }
+        val request = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            .build()
+        val registered = connectivity != null && runCatching {
+            connectivity.registerNetworkCallback(request, callback)
+        }.isSuccess
+        onDispose {
+            if (registered) {
+                runCatching { connectivity.unregisterNetworkCallback(callback) }
+            }
+        }
     }
     LaunchedEffect(startedAt) { ExitIp.onShown(startedAt) }
     LaunchedEffect(mode) { ExitIp.onMode(mode) }
