@@ -1,6 +1,5 @@
 package io.nekohasekai.sfa.fork
 
-import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.sfa.utils.RemoteControlManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,7 +39,7 @@ object ForkLog {
             return RemoteControlManager.startedAt.value ?: 0
         }
         return withContext(Dispatchers.IO) {
-            runCatching { Libbox.newStandaloneCommandClient().startedAt }.getOrDefault(0L)
+            ForkLibbox.startedAt()
         }
     }
 
