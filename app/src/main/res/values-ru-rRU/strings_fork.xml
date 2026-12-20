@@ -58,6 +58,8 @@
     <string name="fork_dark_mode_system">Как в системе</string>
     <string name="fork_dark_mode_light">Светлая</string>
     <string name="fork_dark_mode_dark">Тёмная</string>
+    <string name="fork_pure_black">Чисто чёрный</string>
+    <string name="fork_pure_black_description">Использовать чисто чёрный фон в тёмной теме для OLED-экранов</string>
     <string name="fork_theme_color">Цвет темы</string>
     <string name="fork_theme_color_wallpaper">Обои</string>
     <string name="fork_theme_color_pink">Розовый</string>

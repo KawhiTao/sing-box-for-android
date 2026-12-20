@@ -58,6 +58,8 @@
     <string name="fork_dark_mode_system">跟随系统</string>
     <string name="fork_dark_mode_light">浅色</string>
     <string name="fork_dark_mode_dark">深色</string>
+    <string name="fork_pure_black">纯黑背景</string>
+    <string name="fork_pure_black_description">深色模式下使用纯黑底色，适合 OLED 屏幕</string>
     <string name="fork_theme_color">主题色</string>
     <string name="fork_theme_color_wallpaper">壁纸取色</string>
     <string name="fork_theme_color_pink">经典粉</string>

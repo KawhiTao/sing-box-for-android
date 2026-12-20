@@ -52,6 +52,7 @@ class Application : Application() {
     override fun onCreate() {
         super.onCreate()
         AppLifecycleObserver.register(this)
+        io.nekohasekai.sfa.fork.ForkTheme.init(this)
 
         AppLanguage.applyCoreLocale(this)
 
