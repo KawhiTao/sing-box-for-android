@@ -46,6 +46,17 @@ internal object ThemeColors {
         return if (dark) dark(colors) else light(colors)
     }
 
+    fun pureBlack(scheme: ColorScheme): ColorScheme = scheme.copy(
+        background = Color.Black,
+        surface = Color.Black,
+        surfaceDim = Color.Black,
+        surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = Color(0xFF0A0A0A),
+        surfaceContainer = Color(0xFF101010),
+        surfaceContainerHigh = Color(0xFF181818),
+        surfaceContainerHighest = Color(0xFF202020),
+    )
+
     private val pinkLight =
         Accent(
             0xFFBC004F, 0xFFFFFFFF, 0xFFFFD9DE, 0xFF90003B, 0xFFFFB2BF,
