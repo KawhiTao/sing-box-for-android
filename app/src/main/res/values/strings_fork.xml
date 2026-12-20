@@ -69,4 +69,7 @@
     <string name="fork_theme_color_orange">Orange</string>
     <string name="fork_theme_color_mono">Mono</string>
     <string name="fork_theme_color_wallpaper_hint">Wallpaper: colors made from your wallpaper, so they differ from phone to phone.</string>
+    <string name="fork_sort_by_delay">Sort by delay</string>
+    <string name="fork_search_nodes">Search nodes</string>
+    <string name="fork_no_matching_nodes">No matching nodes</string>
 </resources>
