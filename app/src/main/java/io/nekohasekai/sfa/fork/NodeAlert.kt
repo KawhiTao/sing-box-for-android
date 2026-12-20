@@ -51,7 +51,13 @@ object NodeAlert : CommandClient.Handler {
     private class Alert(val node: String, val groups: List<String>, val count: Int, val line: String?)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val client = CommandClient(
+    private val logClient = CommandClient(
+        scope,
+        listOf(CommandClient.ConnectionType.Log),
+        this,
+        localOnly = true,
+    )
+    private val fullClient = CommandClient(
         scope,
         listOf(CommandClient.ConnectionType.Log, CommandClient.ConnectionType.Groups),
         this,
@@ -61,6 +67,7 @@ object NodeAlert : CommandClient.Handler {
     // Everything below is guarded by lock.
     private val lock = Any()
     private var context: Context? = null
+    private var shareGroups = false
     private var screenOn = false
     private var connecting: Job? = null
     private var clock = ForkLog.Clock(0)
@@ -81,13 +88,16 @@ object NodeAlert : CommandClient.Handler {
         }
     }
 
+    private fun activeClient() = if (shareGroups) logClient else fullClient
+
     /** The service started. */
-    fun start(context: Context) {
+    fun start(context: Context, shareGroups: Boolean = false) {
         val appContext = context.applicationContext
         if (!channelOn(appContext)) return
         synchronized(lock) {
             if (this.context != null) return
             this.context = appContext
+            this.shareGroups = shareGroups
         }
         ContextCompat.registerReceiver(
             appContext,
@@ -110,7 +120,9 @@ object NodeAlert : CommandClient.Handler {
             screenOn = false
             connecting?.cancel()
             connecting = null
-            client.disconnect()
+            logClient.disconnect()
+            fullClient.disconnect()
+            shareGroups = false
             failures.clear()
             lastLines.clear()
             picks = emptyMap()
@@ -130,7 +142,7 @@ object NodeAlert : CommandClient.Handler {
             if (on) {
                 connecting = scope.launch { connect() }
             } else {
-                client.disconnect()
+                activeClient().disconnect()
             }
         }
     }
@@ -151,11 +163,13 @@ object NodeAlert : CommandClient.Handler {
             clock = ForkLog.Clock(startedAt)
             // Each connection starts with the core's log backlog, so the counts are rebuilt from it.
             failures.clear()
-            client.connect()
+            activeClient().connect()
         }
     }
 
-    override fun updateGroups(newGroups: MutableList<OutboundGroup>) {
+    override fun updateGroups(newGroups: MutableList<OutboundGroup>) = onGroups(newGroups)
+
+    fun onGroups(newGroups: List<OutboundGroup>) {
         val groupTags = newGroups.mapTo(HashSet()) { it.tag }
         val newPicks = newGroups
             .filter { it.selectable }
@@ -165,6 +179,11 @@ object NodeAlert : CommandClient.Handler {
             .groupBy({ it.first }, { it.second })
         val cancel = synchronized(lock) {
             val appContext = context ?: return
+            val changed = (picks.keys - newPicks.keys) + (newPicks.keys - picks.keys)
+            for (node in changed) {
+                failures.remove(node)
+                lastLines.remove(node)
+            }
             picks = newPicks
             val node = shown
             if (node != null && node !in newPicks) {
