@@ -58,6 +58,8 @@
     <string name="fork_dark_mode_system">مطابق سیستم</string>
     <string name="fork_dark_mode_light">روشن</string>
     <string name="fork_dark_mode_dark">تیره</string>
+    <string name="fork_pure_black">مشکی خالص</string>
+    <string name="fork_pure_black_description">استفاده از پس‌زمینه مشکی خالص در حالت تیره برای نمایشگرهای OLED</string>
     <string name="fork_theme_color">رنگ تم</string>
     <string name="fork_theme_color_wallpaper">از والپیپر</string>
     <string name="fork_theme_color_pink">صورتی</string>
