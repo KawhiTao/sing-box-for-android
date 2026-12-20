@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -155,6 +156,42 @@ fun AppearanceScreen(navController: NavController) {
                         Text(darkModeName(mode), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
+            }
+            val pureBlackEnabled = choice.darkMode != ForkTheme.DarkMode.LIGHT
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(enabled = pureBlackEnabled) { ForkTheme.setPureBlack(!choice.pureBlack) }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        text = stringResource(R.string.fork_pure_black),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (pureBlackEnabled) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        },
+                    )
+                    Text(
+                        text = stringResource(R.string.fork_pure_black_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (pureBlackEnabled) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                        },
+                    )
+                }
+                Switch(
+                    checked = choice.pureBlack,
+                    onCheckedChange = ForkTheme::setPureBlack,
+                    enabled = pureBlackEnabled,
+                )
             }
         }
 
