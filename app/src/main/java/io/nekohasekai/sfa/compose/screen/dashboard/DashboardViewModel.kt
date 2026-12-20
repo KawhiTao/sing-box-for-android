@@ -103,8 +103,8 @@ data class DashboardUiState(
             CardGroup.SystemProxy,
             CardGroup.Profiles,
         ) + io.nekohasekai.sfa.fork.ForkDashboardItems.cards, // fork
+    // fork: with the fork's cards
     val cardOrder: List<CardGroup> =
-        // fork: with the fork's cards
         io.nekohasekai.sfa.fork.ForkDashboardItems.defaultOrder(
             listOf(
                 CardGroup.UploadTraffic,
