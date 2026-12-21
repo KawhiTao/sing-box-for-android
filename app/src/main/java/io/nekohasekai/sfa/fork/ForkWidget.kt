@@ -3,13 +3,22 @@ package io.nekohasekai.sfa.fork
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.VpnService
+import android.util.Log
 import android.widget.RemoteViews
 import io.nekohasekai.sfa.R
+import io.nekohasekai.sfa.bg.BoxService
 import io.nekohasekai.sfa.compose.MainActivity
-import io.nekohasekai.sfa.ui.ShortcutActivity
+import io.nekohasekai.sfa.constant.ServiceMode
+import io.nekohasekai.sfa.database.Settings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.io.File
 
 /**
@@ -17,6 +26,14 @@ import java.io.File
  * and opens the node picker when running.
  */
 class ForkWidgetProvider : AppWidgetProvider() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ForkWidget.ACTION_TOGGLE) {
+            ForkWidget.toggle(context.applicationContext, goAsync())
+            return
+        }
+        super.onReceive(context, intent)
+    }
+
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         ForkWidget.update(context, appWidgetManager, appWidgetIds, force = true)
     }
@@ -27,7 +44,12 @@ class ForkWidgetProvider : AppWidgetProvider() {
 }
 
 object ForkWidget {
+    const val ACTION_TOGGLE = "io.nekohasekai.sfa.fork.WIDGET_TOGGLE"
+    private const val TAG = "ForkWidget"
+
     enum class State { STOPPED, STARTING, STARTED }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
     private var state: State? = null
@@ -61,6 +83,33 @@ object ForkWidget {
         state = State.STOPPED
         nodeName = null
         refresh(context, force = false)
+    }
+
+    fun toggle(context: Context, pendingResult: BroadcastReceiver.PendingResult) {
+        scope.launch {
+            try {
+                if (state == State.STARTING) return@launch
+                val running = state == State.STARTED || File(context.filesDir, "command.sock").exists()
+                if (running) {
+                    BoxService.stop()
+                } else {
+                    Settings.dataStore.initialize()
+                    Settings.rebuildServiceMode()
+                    if (Settings.serviceMode == ServiceMode.VPN && VpnService.prepare(context) != null) {
+                        val intent = Intent(context, MainActivity::class.java)
+                            .setAction(Intent.ACTION_MAIN)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                        context.startActivity(intent)
+                    } else {
+                        BoxService.start().join()
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "toggle service from widget", e)
+            } finally {
+                pendingResult.finish()
+            }
+        }
     }
 
     private fun currentState(context: Context): State = state ?: if (File(context.filesDir, "command.sock").exists()) State.STARTED else State.STOPPED
@@ -117,12 +166,10 @@ object ForkWidget {
         )
 
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        val toggleIntent = Intent(context, ShortcutActivity::class.java)
-            .setAction(Intent.ACTION_MAIN)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val toggleIntent = Intent(context, ForkWidgetProvider::class.java).setAction(ACTION_TOGGLE)
         views.setOnClickPendingIntent(
             R.id.widget_toggle,
-            PendingIntent.getActivity(context, 101, toggleIntent, flags),
+            PendingIntent.getBroadcast(context, 101, toggleIntent, flags),
         )
 
         val infoIntent = if (on) {
