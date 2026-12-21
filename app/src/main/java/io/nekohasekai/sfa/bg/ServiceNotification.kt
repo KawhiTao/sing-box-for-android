@@ -102,6 +102,7 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
         )
         // fork: the next status update replaces this text, so post it
         io.nekohasekai.sfa.fork.NotificationNode.forgetPosted()
+        io.nekohasekai.sfa.fork.ForkWidget.onNotificationShown(service, lastProfileName, contentTextId)
     }
 
     suspend fun start() {
@@ -160,6 +161,7 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
         commandClient.disconnect()
         io.nekohasekai.sfa.fork.NotificationNode.reset()
         io.nekohasekai.sfa.fork.NodeAlert.stop()
+        io.nekohasekai.sfa.fork.ForkWidget.onStopped(service)
         ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE)
         if (receiverRegistered) {
             service.unregisterReceiver(this)
