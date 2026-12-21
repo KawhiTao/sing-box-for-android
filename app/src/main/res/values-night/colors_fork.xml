@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colors for the fork's home screen widget (dark mode). -->
+<resources>
+    <color name="fork_widget_bg">#1B1E24</color>
+    <color name="fork_widget_border">#2E3440</color>
+    <color name="fork_widget_title">#ECEFF4</color>
+    <color name="fork_widget_subtitle">#A3ABB8</color>
+    <color name="fork_widget_toggle_on">#4C8DF6</color>
+    <color name="fork_widget_toggle_off">#2A2F38</color>
+    <color name="fork_widget_icon_on">#FFFFFF</color>
+    <color name="fork_widget_icon_off">#C7CDD8</color>
+    <color name="fork_widget_dot_on">#34D399</color>
+    <color name="fork_widget_dot_starting">#FBBF24</color>
+    <color name="fork_widget_dot_off">#6B7280</color>
+</resources>
