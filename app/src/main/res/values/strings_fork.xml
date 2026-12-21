@@ -72,4 +72,8 @@
     <string name="fork_sort_by_delay">Sort by delay</string>
     <string name="fork_search_nodes">Search nodes</string>
     <string name="fork_no_matching_nodes">No matching nodes</string>
+    <string name="fork_widget_label">sing-box</string>
+    <string name="fork_widget_description">Show status and current node, toggle VPN or switch nodes</string>
+    <string name="fork_widget_stopped">Disconnected</string>
+    <string name="fork_widget_tap_to_switch">Tap to switch node</string>
 </resources>
