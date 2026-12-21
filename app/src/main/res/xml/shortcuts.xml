@@ -10,4 +10,14 @@
             android:targetClass="io.nekohasekai.sfa.ui.ShortcutActivity"
             android:targetPackage="io.nekohasekai.sfa" />
     </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_fork_shortcut_switch_node"
+        android:shortcutId="switch_node"
+        android:shortcutLongLabel="@string/fork_switch_node"
+        android:shortcutShortLabel="@string/fork_switch_node">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="io.nekohasekai.sfa.fork.NodePickerActivity"
+            android:targetPackage="io.nekohasekai.sfa" />
+    </shortcut>
 </shortcuts>

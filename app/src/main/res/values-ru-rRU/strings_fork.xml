@@ -72,4 +72,8 @@
     <string name="fork_sort_by_delay">Сортировать по задержке</string>
     <string name="fork_search_nodes">Поиск узлов</string>
     <string name="fork_no_matching_nodes">Нет подходящих узлов</string>
+    <string name="fork_widget_label">sing-box</string>
+    <string name="fork_widget_description">Показывает статус и текущий узел, переключает VPN и узлы</string>
+    <string name="fork_widget_stopped">Отключено</string>
+    <string name="fork_widget_tap_to_switch">Нажмите, чтобы сменить узел</string>
 </resources>
