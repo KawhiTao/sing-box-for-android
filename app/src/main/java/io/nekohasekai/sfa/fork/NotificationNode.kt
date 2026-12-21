@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import io.nekohasekai.libbox.OutboundGroup
+import io.nekohasekai.sfa.Application
 import io.nekohasekai.sfa.R
 import io.nekohasekai.sfa.bg.ServiceNotification
 import io.nekohasekai.sfa.utils.CommandClient
@@ -49,6 +50,7 @@ object NotificationNode {
             if (nested.isNullOrEmpty()) "${it.tag}: ${it.selected}" else "${it.tag}: ${it.selected} → $nested"
         }
         NodeAlert.onGroups(groups)
+        ForkWidget.onNode(Application.application, currentNode(groups))
     }
 
     /** The node in use: the pick of the first selector group, or the pick of the group it picked. */

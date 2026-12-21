@@ -72,4 +72,8 @@
     <string name="fork_sort_by_delay">مرتب‌سازی بر اساس تأخیر</string>
     <string name="fork_search_nodes">جستجوی گره‌ها</string>
     <string name="fork_no_matching_nodes">هیچ گره‌ای پیدا نشد</string>
+    <string name="fork_widget_label">sing-box</string>
+    <string name="fork_widget_description">نمایش وضعیت و گره فعلی، روشن/خاموش کردن VPN یا تعویض گره</string>
+    <string name="fork_widget_stopped">قطع شده</string>
+    <string name="fork_widget_tap_to_switch">برای تعویض گره ضربه بزنید</string>
 </resources>

@@ -149,11 +149,11 @@
             </intent-filter>
         </activity>
 
-        <!-- fork: node picker opened from the service notification -->
+        <!-- fork: node picker opened from the notification, tile, shortcut or widget -->
         <activity
             android:name=".fork.NodePickerActivity"
             android:excludeFromRecents="true"
-            android:exported="false"
+            android:exported="true"
             android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@style/AppTheme.Share" />
@@ -194,6 +194,19 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+
+        <!-- fork: 2x1 home screen widget for status, toggle and node switching -->
+        <receiver
+            android:name=".fork.ForkWidgetProvider"
+            android:exported="true"
+            android:label="@string/fork_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/fork_widget_info" />
+        </receiver>
 
         <service
             android:name=".bg.VPNService"
