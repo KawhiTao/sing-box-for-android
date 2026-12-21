@@ -72,4 +72,8 @@
     <string name="fork_sort_by_delay">依延遲排序</string>
     <string name="fork_search_nodes">搜尋節點</string>
     <string name="fork_no_matching_nodes">沒有符合的節點</string>
+    <string name="fork_widget_label">sing-box</string>
+    <string name="fork_widget_description">顯示連線狀態與目前節點，一鍵開關或切換節點</string>
+    <string name="fork_widget_stopped">未連線</string>
+    <string name="fork_widget_tap_to_switch">點此切換節點</string>
 </resources>
