@@ -61,15 +61,19 @@ import io.nekohasekai.sfa.R
 import io.nekohasekai.sfa.ktx.clipboardText
 import io.nekohasekai.sfa.utils.CommandClient
 import io.nekohasekai.sfa.utils.HTTPClient
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.EOFException
 import java.io.IOException
@@ -79,6 +83,7 @@ import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.UnknownHostException
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.SSLException
 
 /**
@@ -106,8 +111,11 @@ object ExitIp {
 
     private const val TIMEOUT_MS = 4_500
 
-    /** No further lookup service is tried after this long, so a dead node does not keep the card busy. */
-    private const val GIVE_UP_MS = 10_000L
+    /** All lookup services run together; stop waiting after this long so a dead node does not keep the card busy. */
+    private const val GIVE_UP_MS = 6_500L
+
+    /** Wait up to this long after the first answer arrives so other services can confirm consensus. */
+    private const val CONSENSUS_WAIT_MS = 2_500L
 
     /** Waits for the routing to settle: a switch can change several groups one after another. */
     private const val SETTLE_MS = 1_000L
@@ -129,6 +137,7 @@ object ExitIp {
 
     // Only the main thread touches the fields below.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state
 
@@ -205,11 +214,11 @@ object ExitIp {
         val warmUp = (session ?: 0) + WARM_UP_MS - System.currentTimeMillis()
         job = scope.launch {
             delay(maxOf(if (settle) SETTLE_MS else 0, warmUp))
-            var result = withContext(Dispatchers.IO) { runCatching { lookup() } }
+            var result = runLookup()
             val failure = result.exceptionOrNull()
             if (failure != null && problemOf(failure) != Problem.TIMEOUT) {
                 delay(RETRY_DELAY_MS)
-                result = withContext(Dispatchers.IO) { runCatching { lookup() } }
+                result = runLookup()
             }
             checkedRouting = routing
             checkedAt = System.currentTimeMillis()
@@ -218,6 +227,14 @@ object ExitIp {
                 onFailure = { State(problem = problemOf(it), error = it.message ?: it.javaClass.simpleName) },
             )
         }
+    }
+
+    private suspend fun runLookup(): Result<Info> = try {
+        Result.success(withContext(Dispatchers.IO) { lookup() })
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 
     private fun problemOf(error: Throwable): Problem = when {
@@ -232,12 +249,14 @@ object ExitIp {
     private class Provider(val url: String, val parse: (JSONObject) -> Info?)
 
     private val providers = listOf(
-        Provider("https://ipinfo.io/json") { json ->
+        Provider("https://api.ip.sb/geoip") { json ->
+            val asn = json.optLong("asn").takeIf { it > 0 }
+            val org = json.text("asn_organization") ?: json.text("organization") ?: json.text("isp")
             Info(
-                ip = json.optString("ip"),
-                countryCode = json.text("country"),
+                ip = json.text("ip").orEmpty(),
+                countryCode = json.text("country_code"),
                 city = json.text("city") ?: json.text("region"),
-                org = json.text("org"),
+                org = listOfNotNull(asn?.let { "AS$it" }, org).joinToString(" ").ifEmpty { null },
             )
         },
         Provider("https://ipwho.is/") { json ->
@@ -246,53 +265,159 @@ object ExitIp {
             val asn = connection?.optLong("asn")?.takeIf { it > 0 }
             val org = connection?.text("org") ?: connection?.text("isp")
             Info(
-                ip = json.optString("ip"),
+                ip = json.text("ip").orEmpty(),
                 countryCode = json.text("country_code"),
                 city = json.text("city") ?: json.text("region"),
                 org = listOfNotNull(asn?.let { "AS$it" }, org).joinToString(" ").ifEmpty { null },
             )
         },
-        Provider("https://api.ip.sb/geoip") { json ->
-            val asn = json.optLong("asn").takeIf { it > 0 }
-            val org = json.text("asn_organization") ?: json.text("isp")
+        Provider("https://ipinfo.io/json") { json ->
             Info(
-                ip = json.optString("ip"),
-                countryCode = json.text("country_code"),
+                ip = json.text("ip").orEmpty(),
+                countryCode = json.text("country"),
                 city = json.text("city") ?: json.text("region"),
-                org = listOfNotNull(asn?.let { "AS$it" }, org).joinToString(" ").ifEmpty { null },
+                org = json.text("org"),
             )
         },
     )
 
+    internal data class ProviderAnswer(val priority: Int, val info: Info)
+
+    private sealed interface ProviderOutcome {
+        data class Success(val answer: ProviderAnswer) : ProviderOutcome
+        data class Failure(val priority: Int, val error: Exception) : ProviderOutcome
+    }
+
+    internal fun hasEarlyConsensus(answers: List<ProviderAnswer>, totalProviders: Int): Boolean {
+        val majority = totalProviders / 2 + 1
+        return answers
+            .mapNotNull { answer ->
+                val cc = code(answer.info.countryCode) ?: return@mapNotNull null
+                answer.info.ip to cc
+            }
+            .groupingBy { it }
+            .eachCount()
+            .values
+            .any { it >= majority }
+    }
+
+    internal fun selectConsensus(answers: List<ProviderAnswer>): Info {
+        require(answers.isNotEmpty())
+        val ordered = answers.sortedBy { it.priority }
+
+        // If at least two providers reported the same IP, discard minority IPs (e.g. split routing).
+        val ipWinner = ordered
+            .groupBy { it.info.ip }
+            .values
+            .filter { it.size >= 2 }
+            .maxWithOrNull(
+                compareBy<List<ProviderAnswer>> { it.size }
+                    .thenBy { -it.first().priority },
+            )
+        val pool = ipWinner ?: ordered
+
+        val withCountry = pool.mapNotNull { answer ->
+            code(answer.info.countryCode)?.let { cc -> cc to answer }
+        }
+        if (withCountry.isEmpty()) {
+            val primary = pool.first().info
+            return primary.copy(
+                city = primary.city ?: pool.firstNotNullOfOrNull { it.info.city },
+                org = primary.org ?: pool.firstNotNullOfOrNull { it.info.org },
+            )
+        }
+
+        val winningGroup = withCountry
+            .groupBy({ it.first }, { it.second })
+            .values
+            .maxWith(
+                compareBy<List<ProviderAnswer>> { it.size }
+                    .thenBy { -it.first().priority },
+            )
+
+        val primary = winningGroup.first().info
+        return primary.copy(
+            countryCode = code(primary.countryCode),
+            city = primary.city ?: winningGroup.firstNotNullOfOrNull { it.info.city },
+            org = primary.org ?: winningGroup.firstNotNullOfOrNull { it.info.org },
+        )
+    }
+
     private fun JSONObject.text(name: String): String? = optString(name).trim().takeIf { it.isNotEmpty() }
 
     /**
-     * Asks the lookup services in turn: if one fails or times out, fall back to the next while
-     * staying inside [GIVE_UP_MS]. If all fail, report the first error so a real timeout or DNS
-     * failure keeps its diagnosis.
+     * Asks all lookup services at once and picks the majority country for the exit address, so a
+     * single database mislabeling a broadcast IP does not override the others. Returns as soon as a
+     * majority agrees or after [CONSENSUS_WAIT_MS] past the first answer.
      */
-    private fun lookup(): Info {
+    private suspend fun lookup(): Info {
         val started = System.currentTimeMillis()
-        var firstError: Exception? = null
-        var lastError: Exception? = null
-        for (provider in providers) {
-            if (lastError != null && System.currentTimeMillis() - started > GIVE_UP_MS) break
-            try {
-                val info = provider.parse(JSONObject(get(provider.url)))
-                if (info != null && info.ip.isNotEmpty()) return info
-                val err = IOException("no address in the answer of ${URL(provider.url).host}")
-                if (firstError == null) firstError = err
-                lastError = err
-            } catch (e: Exception) {
-                if (firstError == null) firstError = e
-                lastError = e
+        val channel = Channel<ProviderOutcome>(providers.size)
+        val connRefs = List(providers.size) { AtomicReference<HttpURLConnection?>(null) }
+        val tasks = providers.mapIndexed { priority, provider ->
+            val connRef = connRefs[priority]
+            ioScope.launch {
+                val outcome = try {
+                    val body = get(provider.url, connRef) { isActive }
+                    val info = provider.parse(JSONObject(body))
+                    if (info != null && info.ip.isNotEmpty()) {
+                        ProviderOutcome.Success(ProviderAnswer(priority, info))
+                    } else {
+                        ProviderOutcome.Failure(priority, IOException("no address in the answer of ${URL(provider.url).host}"))
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    ProviderOutcome.Failure(priority, e)
+                }
+                channel.trySend(outcome)
             }
         }
-        throw firstError ?: lastError ?: IOException("no lookup service")
+        val answers = mutableListOf<ProviderAnswer>()
+        val errors = mutableListOf<Pair<Int, Exception>>()
+        var firstAnswerAt = 0L
+        var completed = 0
+        try {
+            while (completed < providers.size) {
+                val now = System.currentTimeMillis()
+                val elapsed = now - started
+                val remaining = if (answers.isEmpty()) {
+                    GIVE_UP_MS - elapsed
+                } else {
+                    minOf(CONSENSUS_WAIT_MS - (now - firstAnswerAt), GIVE_UP_MS - elapsed)
+                }
+                if (remaining <= 0L) break
+                val outcome = withTimeoutOrNull(remaining) { channel.receive() } ?: break
+                completed++
+                when (outcome) {
+                    is ProviderOutcome.Success -> {
+                        if (answers.isEmpty()) firstAnswerAt = System.currentTimeMillis()
+                        answers += outcome.answer
+                        if (hasEarlyConsensus(answers, providers.size)) break
+                    }
+                    is ProviderOutcome.Failure -> errors += outcome.priority to outcome.error
+                }
+            }
+        } finally {
+            channel.close()
+            tasks.forEach { it.cancel() }
+            connRefs.forEach { ref ->
+                val conn = ref.getAndSet(null) ?: return@forEach
+                ioScope.launch { runCatching { conn.disconnect() } }
+            }
+        }
+        if (answers.isNotEmpty()) return selectConsensus(answers)
+        throw errors.minByOrNull { it.first }?.second ?: SocketTimeoutException("lookup timed out")
     }
 
-    private fun get(url: String): String {
+    private fun get(url: String, connRef: AtomicReference<HttpURLConnection?>, isStillActive: () -> Boolean): String {
         val connection = URL(url).openConnection() as HttpURLConnection
+        connRef.set(connection)
+        if (!isStillActive()) {
+            connRef.compareAndSet(connection, null)
+            connection.disconnect()
+            throw CancellationException()
+        }
         try {
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
@@ -307,6 +432,7 @@ object ExitIp {
             }
             return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
+            connRef.compareAndSet(connection, null)
             connection.disconnect()
         }
     }
